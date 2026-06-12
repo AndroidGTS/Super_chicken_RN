@@ -1,0 +1,2473 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>archiveVersion</key>
+	<string>1</string>
+	<key>classes</key>
+	<dict/>
+	<key>objectVersion</key>
+	<string>60</string>
+	<key>objects</key>
+	<dict>
+		<key>00DD1BFF1BD5951E006B06BC</key>
+		<dict>
+			<key>buildActionMask</key>
+			<string>2147483647</string>
+			<key>files</key>
+			<array/>
+			<key>inputPaths</key>
+			<array>
+				<string>$(SRCROOT)/.xcode.env.local</string>
+				<string>$(SRCROOT)/.xcode.env</string>
+			</array>
+			<key>isa</key>
+			<string>PBXShellScriptBuildPhase</string>
+			<key>name</key>
+			<string>Bundle React Native code and images</string>
+			<key>outputPaths</key>
+			<array/>
+			<key>runOnlyForDeploymentPostprocessing</key>
+			<string>0</string>
+			<key>shellPath</key>
+			<string>/bin/sh</string>
+			<key>shellScript</key>
+			<string>set -e
+
+WITH_ENVIRONMENT="$REACT_NATIVE_PATH/scripts/xcode/with-environment.sh"
+REACT_NATIVE_XCODE="$REACT_NATIVE_PATH/scripts/react-native-xcode.sh"
+
+/bin/sh -c "\"$WITH_ENVIRONMENT\" \"$REACT_NATIVE_XCODE\""
+</string>
+		</dict>
+		<key>0428BE74B783D55FF501B8D6</key>
+		<dict>
+			<key>buildActionMask</key>
+			<string>2147483647</string>
+			<key>files</key>
+			<array/>
+			<key>inputPaths</key>
+			<array>
+				<string>$(BUILT_PRODUCTS_DIR)/$(INFOPLIST_PATH)</string>
+			</array>
+			<key>isa</key>
+			<string>PBXShellScriptBuildPhase</string>
+			<key>name</key>
+			<string>[CP-User] [RNFB] Core Configuration</string>
+			<key>runOnlyForDeploymentPostprocessing</key>
+			<string>0</string>
+			<key>shellPath</key>
+			<string>/bin/sh</string>
+			<key>shellScript</key>
+			<string>#!/usr/bin/env bash
+#
+# Copyright (c) 2016-present Invertase Limited &amp; Contributors
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this library except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#   http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+
+##########################################################################
+##########################################################################
+#
+#  NOTE THAT IF YOU CHANGE THIS FILE YOU MUST RUN pod install AFTERWARDS
+#
+#  This file is installed as an Xcode build script in the project file
+#  by cocoapods, and you will not see your changes until you pod install
+#
+##########################################################################
+##########################################################################
+
+set -e
+
+_MAX_LOOKUPS=2;
+_SEARCH_RESULT=''
+_RN_ROOT_EXISTS=''
+_CURRENT_LOOKUPS=1
+_JSON_ROOT="'react-native'"
+_JSON_FILE_NAME='firebase.json'
+_JSON_OUTPUT_BASE64='e30=' # { }
+_CURRENT_SEARCH_DIR=${PROJECT_DIR}
+_PLIST_BUDDY=/usr/libexec/PlistBuddy
+_TARGET_PLIST="${BUILT_PRODUCTS_DIR}/${INFOPLIST_PATH}"
+_DSYM_PLIST="${DWARF_DSYM_FOLDER_PATH}/${DWARF_DSYM_FILE_NAME}/Contents/Info.plist"
+
+# plist arrays
+_PLIST_ENTRY_KEYS=()
+_PLIST_ENTRY_TYPES=()
+_PLIST_ENTRY_VALUES=()
+
+function setPlistValue {
+  echo "info:      setting plist entry '$1' of type '$2' in file '$4'"
+  ${_PLIST_BUDDY} -c "Add :$1 $2 '$3'" $4 || echo "info:      '$1' already exists"
+}
+
+function getFirebaseJsonKeyValue () {
+  if [[ ${_RN_ROOT_EXISTS} ]]; then
+    ruby -Ku -e "require 'rubygems';require 'json'; output=JSON.parse('$1'); puts output[$_JSON_ROOT]['$2']"
+  else
+    echo ""
+  fi;
+}
+
+function jsonBoolToYesNo () {
+  if [[ $1 == "false" ]]; then
+    echo "NO"
+  elif [[ $1 == "true" ]]; then
+    echo "YES"
+  else echo "NO"
+  fi
+}
+
+echo "info: -&gt; RNFB build script started"
+echo "info: 1) Locating ${_JSON_FILE_NAME} file:"
+
+if [[ -z ${_CURRENT_SEARCH_DIR} ]]; then
+  _CURRENT_SEARCH_DIR=$(pwd)
+fi;
+
+while true; do
+  _CURRENT_SEARCH_DIR=$(dirname "$_CURRENT_SEARCH_DIR")
+  if [[ "$_CURRENT_SEARCH_DIR" == "/" ]] || [[ ${_CURRENT_LOOKUPS} -gt ${_MAX_LOOKUPS} ]]; then break; fi;
+  echo "info:      ($_CURRENT_LOOKUPS of $_MAX_LOOKUPS) Searching in '$_CURRENT_SEARCH_DIR' for a ${_JSON_FILE_NAME} file."
+  _SEARCH_RESULT=$(find "$_CURRENT_SEARCH_DIR" -maxdepth 2 -name ${_JSON_FILE_NAME} -print | /usr/bin/head -n 1)
+  if [[ ${_SEARCH_RESULT} ]]; then
+    echo "info:      ${_JSON_FILE_NAME} found at $_SEARCH_RESULT"
+    break;
+  fi;
+  _CURRENT_LOOKUPS=$((_CURRENT_LOOKUPS+1))
+done
+
+if [[ ${_SEARCH_RESULT} ]]; then
+  _JSON_OUTPUT_RAW=$(cat "${_SEARCH_RESULT}")
+  _RN_ROOT_EXISTS=$(ruby -Ku -e "require 'rubygems';require 'json'; output=JSON.parse('$_JSON_OUTPUT_RAW'); puts output[$_JSON_ROOT]" || echo '')
+
+  if [[ ${_RN_ROOT_EXISTS} ]]; then
+    if ! python3 --version &gt;/dev/null 2&gt;&amp;1; then echo "python3 not found, firebase.json file processing error." &amp;&amp; exit 1; fi
+    _JSON_OUTPUT_BASE64=$(python3 -c 'import json,sys,base64;print(base64.b64encode(bytes(json.dumps(json.loads(open('"'${_SEARCH_RESULT}'"', '"'rb'"').read())['${_JSON_ROOT}']), '"'utf-8'"')).decode())' || echo "e30=")
+  fi
+
+  _PLIST_ENTRY_KEYS+=("firebase_json_raw")
+  _PLIST_ENTRY_TYPES+=("string")
+  _PLIST_ENTRY_VALUES+=("$_JSON_OUTPUT_BASE64")
+
+  # config.app_data_collection_default_enabled
+  _APP_DATA_COLLECTION_ENABLED=$(getFirebaseJsonKeyValue "$_JSON_OUTPUT_RAW" "app_data_collection_default_enabled")
+  if [[ $_APP_DATA_COLLECTION_ENABLED ]]; then
+    _PLIST_ENTRY_KEYS+=("FirebaseDataCollectionDefaultEnabled")
+    _PLIST_ENTRY_TYPES+=("bool")
+    _PLIST_ENTRY_VALUES+=("$(jsonBoolToYesNo "$_APP_DATA_COLLECTION_ENABLED")")
+  fi
+
+  # config.analytics_auto_collection_enabled
+  _ANALYTICS_AUTO_COLLECTION=$(getFirebaseJsonKeyValue "$_JSON_OUTPUT_RAW" "analytics_auto_collection_enabled")
+  if [[ $_ANALYTICS_AUTO_COLLECTION ]]; then
+    _PLIST_ENTRY_KEYS+=("FIREBASE_ANALYTICS_COLLECTION_ENABLED")
+    _PLIST_ENTRY_TYPES+=("bool")
+    _PLIST_ENTRY_VALUES+=("$(jsonBoolToYesNo "$_ANALYTICS_AUTO_COLLECTION")")
+  fi
+
+  # config.analytics_collection_deactivated
+  _ANALYTICS_DEACTIVATED=$(getFirebaseJsonKeyValue "$_JSON_OUTPUT_RAW" "analytics_collection_deactivated")
+  if [[ $_ANALYTICS_DEACTIVATED ]]; then
+    _PLIST_ENTRY_KEYS+=("FIREBASE_ANALYTICS_COLLECTION_DEACTIVATED")
+    _PLIST_ENTRY_TYPES+=("bool")
+    _PLIST_ENTRY_VALUES+=("$(jsonBoolToYesNo "$_ANALYTICS_DEACTIVATED")")
+  fi
+
+  # config.analytics_idfv_collection_enabled
+  _ANALYTICS_IDFV_COLLECTION=$(getFirebaseJsonKeyValue "$_JSON_OUTPUT_RAW" "analytics_idfv_collection_enabled")
+  if [[ $_ANALYTICS_IDFV_COLLECTION ]]; then
+    _PLIST_ENTRY_KEYS+=("GOOGLE_ANALYTICS_IDFV_COLLECTION_ENABLED")
+    _PLIST_ENTRY_TYPES+=("bool")
+    _PLIST_ENTRY_VALUES+=("$(jsonBoolToYesNo "$_ANALYTICS_IDFV_COLLECTION")")
+  fi
+
+  # config.analytics_default_allow_analytics_storage
+  _ANALYTICS_STORAGE=$(getFirebaseJsonKeyValue "$_JSON_OUTPUT_RAW" "analytics_default_allow_analytics_storage")
+  if [[ $_ANALYTICS_STORAGE ]]; then
+    _PLIST_ENTRY_KEYS+=("GOOGLE_ANALYTICS_DEFAULT_ALLOW_ANALYTICS_STORAGE")
+    _PLIST_ENTRY_TYPES+=("bool")
+    _PLIST_ENTRY_VALUES+=("$(jsonBoolToYesNo "$_ANALYTICS_STORAGE")")
+  fi
+
+  # config.analytics_default_allow_ad_storage
+  _ANALYTICS_AD_STORAGE=$(getFirebaseJsonKeyValue "$_JSON_OUTPUT_RAW" "analytics_default_allow_ad_storage")
+  if [[ $_ANALYTICS_AD_STORAGE ]]; then
+    _PLIST_ENTRY_KEYS+=("GOOGLE_ANALYTICS_DEFAULT_ALLOW_AD_STORAGE")
+    _PLIST_ENTRY_TYPES+=("bool")
+    _PLIST_ENTRY_VALUES+=("$(jsonBoolToYesNo "$_ANALYTICS_AD_STORAGE")")
+  fi
+
+  # config.analytics_default_allow_ad_user_data
+  _ANALYTICS_AD_USER_DATA=$(getFirebaseJsonKeyValue "$_JSON_OUTPUT_RAW" "analytics_default_allow_ad_user_data")
+  if [[ $_ANALYTICS_AD_USER_DATA ]]; then
+    _PLIST_ENTRY_KEYS+=("GOOGLE_ANALYTICS_DEFAULT_ALLOW_AD_USER_DATA")
+    _PLIST_ENTRY_TYPES+=("bool")
+    _PLIST_ENTRY_VALUES+=("$(jsonBoolToYesNo "$_ANALYTICS_AD_USER_DATA")")
+  fi
+
+  # config.analytics_default_allow_ad_personalization_signals
+  _ANALYTICS_PERSONALIZATION=$(getFirebaseJsonKeyValue "$_JSON_OUTPUT_RAW" "analytics_default_allow_ad_personalization_signals")
+  if [[ $_ANALYTICS_PERSONALIZATION ]]; then
+    _PLIST_ENTRY_KEYS+=("GOOGLE_ANALYTICS_DEFAULT_ALLOW_AD_PERSONALIZATION_SIGNALS")
+    _PLIST_ENTRY_TYPES+=("bool")
+    _PLIST_ENTRY_VALUES+=("$(jsonBoolToYesNo "$_ANALYTICS_PERSONALIZATION")")
+  fi
+
+  # config.analytics_registration_with_ad_network_enabled
+  _ANALYTICS_REGISTRATION_WITH_AD_NETWORK=$(getFirebaseJsonKeyValue "$_JSON_OUTPUT_RAW" "google_analytics_registration_with_ad_network_enabled")
+  if [[ $_ANALYTICS_REGISTRATION_WITH_AD_NETWORK ]]; then
+    _PLIST_ENTRY_KEYS+=("GOOGLE_ANALYTICS_REGISTRATION_WITH_AD_NETWORK_ENABLED")
+    _PLIST_ENTRY_TYPES+=("bool")
+    _PLIST_ENTRY_VALUES+=("$(jsonBoolToYesNo "$_ANALYTICS_REGISTRATION_WITH_AD_NETWORK")")
+  fi
+
+  # config.google_analytics_automatic_screen_reporting_enabled
+  _ANALYTICS_AUTO_SCREEN_REPORTING=$(getFirebaseJsonKeyValue "$_JSON_OUTPUT_RAW" "google_analytics_automatic_screen_reporting_enabled")
+  if [[ $_ANALYTICS_AUTO_SCREEN_REPORTING ]]; then
+    _PLIST_ENTRY_KEYS+=("FirebaseAutomaticScreenReportingEnabled")
+    _PLIST_ENTRY_TYPES+=("bool")
+    _PLIST_ENTRY_VALUES+=("$(jsonBoolToYesNo "$_ANALYTICS_AUTO_SCREEN_REPORTING")")
+  fi
+
+  # config.perf_auto_collection_enabled
+  _PERF_AUTO_COLLECTION=$(getFirebaseJsonKeyValue "$_JSON_OUTPUT_RAW" "perf_auto_collection_enabled")
+  if [[ $_PERF_AUTO_COLLECTION ]]; then
+    _PLIST_ENTRY_KEYS+=("firebase_performance_collection_enabled")
+    _PLIST_ENTRY_TYPES+=("bool")
+    _PLIST_ENTRY_VALUES+=("$(jsonBoolToYesNo "$_PERF_AUTO_COLLECTION")")
+  fi
+
+  # config.perf_collection_deactivated
+  _PERF_DEACTIVATED=$(getFirebaseJsonKeyValue "$_JSON_OUTPUT_RAW" "perf_collection_deactivated")
+  if [[ $_PERF_DEACTIVATED ]]; then
+    _PLIST_ENTRY_KEYS+=("firebase_performance_collection_deactivated")
+    _PLIST_ENTRY_TYPES+=("bool")
+    _PLIST_ENTRY_VALUES+=("$(jsonBoolToYesNo "$_PERF_DEACTIVATED")")
+  fi
+
+  # config.messaging_auto_init_enabled
+  _MESSAGING_AUTO_INIT=$(getFirebaseJsonKeyValue "$_JSON_OUTPUT_RAW" "messaging_auto_init_enabled")
+  if [[ $_MESSAGING_AUTO_INIT ]]; then
+    _PLIST_ENTRY_KEYS+=("FirebaseMessagingAutoInitEnabled")
+    _PLIST_ENTRY_TYPES+=("bool")
+    _PLIST_ENTRY_VALUES+=("$(jsonBoolToYesNo "$_MESSAGING_AUTO_INIT")")
+  fi
+
+  # config.in_app_messaging_auto_colllection_enabled
+  _FIAM_AUTO_INIT=$(getFirebaseJsonKeyValue "$_JSON_OUTPUT_RAW" "in_app_messaging_auto_collection_enabled")
+  if [[ $_FIAM_AUTO_INIT ]]; then
+    _PLIST_ENTRY_KEYS+=("FirebaseInAppMessagingAutomaticDataCollectionEnabled")
+    _PLIST_ENTRY_TYPES+=("bool")
+    _PLIST_ENTRY_VALUES+=("$(jsonBoolToYesNo "$_FIAM_AUTO_INIT")")
+  fi
+
+  # config.app_check_token_auto_refresh
+  _APP_CHECK_TOKEN_AUTO_REFRESH=$(getFirebaseJsonKeyValue "$_JSON_OUTPUT_RAW" "app_check_token_auto_refresh")
+  if [[ $_APP_CHECK_TOKEN_AUTO_REFRESH ]]; then
+    _PLIST_ENTRY_KEYS+=("FirebaseAppCheckTokenAutoRefreshEnabled")
+    _PLIST_ENTRY_TYPES+=("bool")
+    _PLIST_ENTRY_VALUES+=("$(jsonBoolToYesNo "$_APP_CHECK_TOKEN_AUTO_REFRESH")")
+  fi
+
+  # config.crashlytics_disable_auto_disabler - undocumented for now - mainly for debugging, document if becomes useful
+  _CRASHLYTICS_AUTO_DISABLE_ENABLED=$(getFirebaseJsonKeyValue "$_JSON_OUTPUT_RAW" "crashlytics_disable_auto_disabler")
+  if [[ $_CRASHLYTICS_AUTO_DISABLE_ENABLED == "true" ]]; then
+    echo "Disabled Crashlytics auto disabler." # do nothing
+  else
+    _PLIST_ENTRY_KEYS+=("FirebaseCrashlyticsCollectionEnabled")
+    _PLIST_ENTRY_TYPES+=("bool")
+    _PLIST_ENTRY_VALUES+=("NO")
+  fi
+else
+  _PLIST_ENTRY_KEYS+=("firebase_json_raw")
+  _PLIST_ENTRY_TYPES+=("string")
+  _PLIST_ENTRY_VALUES+=("$_JSON_OUTPUT_BASE64")
+  echo "warning:   A firebase.json file was not found, whilst this file is optional it is recommended to include it to configure firebase services in React Native Firebase."
+fi;
+
+echo "info: 2) Injecting Info.plist entries: "
+
+# Log out the keys we're adding
+for i in "${!_PLIST_ENTRY_KEYS[@]}"; do
+  echo "    -&gt;  $i) ${_PLIST_ENTRY_KEYS[$i]}" "${_PLIST_ENTRY_TYPES[$i]}" "${_PLIST_ENTRY_VALUES[$i]}"
+done
+
+for plist in "${_TARGET_PLIST}" "${_DSYM_PLIST}" ; do
+  if [[ -f "${plist}" ]]; then
+
+    # paths with spaces break the call to setPlistValue. temporarily modify
+    # the shell internal field separator variable (IFS), which normally
+    # includes spaces, to consist only of line breaks
+    oldifs=$IFS
+    IFS="
+"
+
+    for i in "${!_PLIST_ENTRY_KEYS[@]}"; do
+      setPlistValue "${_PLIST_ENTRY_KEYS[$i]}" "${_PLIST_ENTRY_TYPES[$i]}" "${_PLIST_ENTRY_VALUES[$i]}" "${plist}"
+    done
+
+    # restore the original internal field separator value
+    IFS=$oldifs
+  else
+    echo "warning:   A Info.plist build output file was not found (${plist})"
+  fi
+done
+
+echo "info: &lt;- RNFB build script finished"
+</string>
+		</dict>
+		<key>058928902F7FA636004B4FF5</key>
+		<dict>
+			<key>isa</key>
+			<string>PBXFileReference</string>
+			<key>lastKnownFileType</key>
+			<string>text.plist.xml</string>
+			<key>path</key>
+			<string>GoogleService-Info.plist</string>
+			<key>sourceTree</key>
+			<string>&lt;group&gt;</string>
+		</dict>
+		<key>058928912F7FA636004B4FF5</key>
+		<dict>
+			<key>fileRef</key>
+			<string>058928902F7FA636004B4FF5</string>
+			<key>isa</key>
+			<string>PBXBuildFile</string>
+		</dict>
+		<key>05ECDEB42F7FD7A300192D36</key>
+		<dict>
+			<key>isa</key>
+			<string>PBXFileReference</string>
+			<key>lastKnownFileType</key>
+			<string>text.plist.entitlements</string>
+			<key>name</key>
+			<string>BakeryMaharaj.entitlements</string>
+			<key>path</key>
+			<string>BakeryMaharaj/BakeryMaharaj.entitlements</string>
+			<key>sourceTree</key>
+			<string>&lt;group&gt;</string>
+		</dict>
+		<key>05ECDEB52F7FD8BC00192D36</key>
+		<dict>
+			<key>buildActionMask</key>
+			<string>2147483647</string>
+			<key>files</key>
+			<array/>
+			<key>isa</key>
+			<string>PBXSourcesBuildPhase</string>
+			<key>runOnlyForDeploymentPostprocessing</key>
+			<string>0</string>
+		</dict>
+		<key>05ECDEB62F7FD8BC00192D36</key>
+		<dict>
+			<key>buildActionMask</key>
+			<string>2147483647</string>
+			<key>files</key>
+			<array>
+				<string>8F8CA4E288AA7F1E6357BFEC</string>
+			</array>
+			<key>isa</key>
+			<string>PBXFrameworksBuildPhase</string>
+			<key>runOnlyForDeploymentPostprocessing</key>
+			<string>0</string>
+		</dict>
+		<key>05ECDEB72F7FD8BC00192D36</key>
+		<dict>
+			<key>buildActionMask</key>
+			<string>2147483647</string>
+			<key>files</key>
+			<array/>
+			<key>isa</key>
+			<string>PBXResourcesBuildPhase</string>
+			<key>runOnlyForDeploymentPostprocessing</key>
+			<string>0</string>
+		</dict>
+		<key>05ECDEB82F7FD8BC00192D36</key>
+		<dict>
+			<key>buildConfigurationList</key>
+			<string>05ECDEC22F7FD8BC00192D36</string>
+			<key>buildPhases</key>
+			<array>
+				<string>FAFB471D9B1579C850353A33</string>
+				<string>05ECDEB52F7FD8BC00192D36</string>
+				<string>05ECDEB62F7FD8BC00192D36</string>
+				<string>05ECDEB72F7FD8BC00192D36</string>
+			</array>
+			<key>buildRules</key>
+			<array/>
+			<key>dependencies</key>
+			<array/>
+			<key>fileSystemSynchronizedGroups</key>
+			<array>
+				<string>05ECDEBA2F7FD8BC00192D36</string>
+			</array>
+			<key>isa</key>
+			<string>PBXNativeTarget</string>
+			<key>name</key>
+			<string>OneSignalNotificationServiceExtension</string>
+			<key>productName</key>
+			<string>OneSignalNotificationServiceExtension</string>
+			<key>productReference</key>
+			<string>05ECDEB92F7FD8BC00192D36</string>
+			<key>productType</key>
+			<string>com.apple.product-type.app-extension</string>
+		</dict>
+		<key>05ECDEB92F7FD8BC00192D36</key>
+		<dict>
+			<key>explicitFileType</key>
+			<string>wrapper.app-extension</string>
+			<key>includeInIndex</key>
+			<string>0</string>
+			<key>isa</key>
+			<string>PBXFileReference</string>
+			<key>path</key>
+			<string>OneSignalNotificationServiceExtension.appex</string>
+			<key>sourceTree</key>
+			<string>BUILT_PRODUCTS_DIR</string>
+		</dict>
+		<key>05ECDEBA2F7FD8BC00192D36</key>
+		<dict>
+			<key>exceptions</key>
+			<array>
+				<string>05ECDEC12F7FD8BC00192D36</string>
+			</array>
+			<key>explicitFileTypes</key>
+			<dict/>
+			<key>explicitFolders</key>
+			<array/>
+			<key>isa</key>
+			<string>PBXFileSystemSynchronizedRootGroup</string>
+			<key>path</key>
+			<string>OneSignalNotificationServiceExtension</string>
+			<key>sourceTree</key>
+			<string>&lt;group&gt;</string>
+		</dict>
+		<key>05ECDEBE2F7FD8BC00192D36</key>
+		<dict>
+			<key>containerPortal</key>
+			<string>83CBB9F71A601CBA00E9B192</string>
+			<key>isa</key>
+			<string>PBXContainerItemProxy</string>
+			<key>proxyType</key>
+			<string>1</string>
+			<key>remoteGlobalIDString</key>
+			<string>05ECDEB82F7FD8BC00192D36</string>
+			<key>remoteInfo</key>
+			<string>OneSignalNotificationServiceExtension</string>
+		</dict>
+		<key>05ECDEBF2F7FD8BC00192D36</key>
+		<dict>
+			<key>isa</key>
+			<string>PBXTargetDependency</string>
+			<key>target</key>
+			<string>05ECDEB82F7FD8BC00192D36</string>
+			<key>targetProxy</key>
+			<string>05ECDEBE2F7FD8BC00192D36</string>
+		</dict>
+		<key>05ECDEC02F7FD8BC00192D36</key>
+		<dict>
+			<key>fileRef</key>
+			<string>05ECDEB92F7FD8BC00192D36</string>
+			<key>isa</key>
+			<string>PBXBuildFile</string>
+			<key>settings</key>
+			<dict>
+				<key>ATTRIBUTES</key>
+				<array>
+					<string>RemoveHeadersOnCopy</string>
+				</array>
+			</dict>
+		</dict>
+		<key>05ECDEC12F7FD8BC00192D36</key>
+		<dict>
+			<key>isa</key>
+			<string>PBXFileSystemSynchronizedBuildFileExceptionSet</string>
+			<key>membershipExceptions</key>
+			<array>
+				<string>Info.plist</string>
+			</array>
+			<key>target</key>
+			<string>05ECDEB82F7FD8BC00192D36</string>
+		</dict>
+		<key>05ECDEC22F7FD8BC00192D36</key>
+		<dict>
+			<key>buildConfigurations</key>
+			<array>
+				<string>05ECDEC32F7FD8BC00192D36</string>
+				<string>05ECDEC42F7FD8BC00192D36</string>
+			</array>
+			<key>defaultConfigurationIsVisible</key>
+			<string>0</string>
+			<key>defaultConfigurationName</key>
+			<string>Release</string>
+			<key>isa</key>
+			<string>XCConfigurationList</string>
+		</dict>
+		<key>05ECDEC32F7FD8BC00192D36</key>
+		<dict>
+			<key>baseConfigurationReference</key>
+			<string>201360F9FC00DF1AC7A3ED50</string>
+			<key>buildSettings</key>
+			<dict>
+				<key>ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS</key>
+				<string>YES</string>
+				<key>CLANG_ANALYZER_NONNULL</key>
+				<string>YES</string>
+				<key>CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION</key>
+				<string>YES_AGGRESSIVE</string>
+				<key>CLANG_CXX_LANGUAGE_STANDARD</key>
+				<string>gnu++20</string>
+				<key>CLANG_ENABLE_OBJC_WEAK</key>
+				<string>YES</string>
+				<key>CLANG_WARN_DOCUMENTATION_COMMENTS</key>
+				<string>YES</string>
+				<key>CLANG_WARN_UNGUARDED_AVAILABILITY</key>
+				<string>YES_AGGRESSIVE</string>
+				<key>CODE_SIGN_ENTITLEMENTS</key>
+				<string>OneSignalNotificationServiceExtension/OneSignalNotificationServiceExtension.entitlements</string>
+				<key>CODE_SIGN_STYLE</key>
+				<string>Automatic</string>
+				<key>CURRENT_PROJECT_VERSION</key>
+				<string>1</string>
+				<key>DEBUG_INFORMATION_FORMAT</key>
+				<string>dwarf</string>
+				<key>DEVELOPMENT_TEAM</key>
+				<string>9ZD8PMAKKN</string>
+				<key>ENABLE_USER_SCRIPT_SANDBOXING</key>
+				<string>YES</string>
+				<key>GCC_C_LANGUAGE_STANDARD</key>
+				<string>gnu17</string>
+				<key>GENERATE_INFOPLIST_FILE</key>
+				<string>YES</string>
+				<key>INFOPLIST_FILE</key>
+				<string>OneSignalNotificationServiceExtension/Info.plist</string>
+				<key>INFOPLIST_KEY_CFBundleDisplayName</key>
+				<string>OneSignalNotificationServiceExtension</string>
+				<key>INFOPLIST_KEY_NSHumanReadableCopyright</key>
+				<string></string>
+				<key>IPHONEOS_DEPLOYMENT_TARGET</key>
+				<string>26.2</string>
+				<key>LD_RUNPATH_SEARCH_PATHS</key>
+				<array>
+					<string>$(inherited)</string>
+					<string>@executable_path/Frameworks</string>
+					<string>@executable_path/../../Frameworks</string>
+				</array>
+				<key>LOCALIZATION_PREFERS_STRING_CATALOGS</key>
+				<string>YES</string>
+				<key>MARKETING_VERSION</key>
+				<string>1.0</string>
+				<key>MTL_ENABLE_DEBUG_INFO</key>
+				<string>INCLUDE_SOURCE</string>
+				<key>MTL_FAST_MATH</key>
+				<string>YES</string>
+				<key>PRODUCT_BUNDLE_IDENTIFIER</key>
+				<string>com.bakerymagaraj.pudukkottai.OneSignalNotificationServiceExtension</string>
+				<key>PRODUCT_NAME</key>
+				<string>$(TARGET_NAME)</string>
+				<key>SKIP_INSTALL</key>
+				<string>YES</string>
+				<key>STRING_CATALOG_GENERATE_SYMBOLS</key>
+				<string>YES</string>
+				<key>SWIFT_ACTIVE_COMPILATION_CONDITIONS</key>
+				<string>DEBUG $(inherited)</string>
+				<key>SWIFT_APPROACHABLE_CONCURRENCY</key>
+				<string>YES</string>
+				<key>SWIFT_EMIT_LOC_STRINGS</key>
+				<string>YES</string>
+				<key>SWIFT_OPTIMIZATION_LEVEL</key>
+				<string>-Onone</string>
+				<key>SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY</key>
+				<string>YES</string>
+				<key>SWIFT_VERSION</key>
+				<string>5.0</string>
+				<key>TARGETED_DEVICE_FAMILY</key>
+				<string>1,2</string>
+			</dict>
+			<key>isa</key>
+			<string>XCBuildConfiguration</string>
+			<key>name</key>
+			<string>Debug</string>
+		</dict>
+		<key>05ECDEC42F7FD8BC00192D36</key>
+		<dict>
+			<key>baseConfigurationReference</key>
+			<string>B88FE9CEBFCF6C908438BD88</string>
+			<key>buildSettings</key>
+			<dict>
+				<key>ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS</key>
+				<string>YES</string>
+				<key>CLANG_ANALYZER_NONNULL</key>
+				<string>YES</string>
+				<key>CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION</key>
+				<string>YES_AGGRESSIVE</string>
+				<key>CLANG_CXX_LANGUAGE_STANDARD</key>
+				<string>gnu++20</string>
+				<key>CLANG_ENABLE_OBJC_WEAK</key>
+				<string>YES</string>
+				<key>CLANG_WARN_DOCUMENTATION_COMMENTS</key>
+				<string>YES</string>
+				<key>CLANG_WARN_UNGUARDED_AVAILABILITY</key>
+				<string>YES_AGGRESSIVE</string>
+				<key>CODE_SIGN_ENTITLEMENTS</key>
+				<string>OneSignalNotificationServiceExtension/OneSignalNotificationServiceExtension.entitlements</string>
+				<key>CODE_SIGN_STYLE</key>
+				<string>Automatic</string>
+				<key>COPY_PHASE_STRIP</key>
+				<string>NO</string>
+				<key>CURRENT_PROJECT_VERSION</key>
+				<string>1</string>
+				<key>DEBUG_INFORMATION_FORMAT</key>
+				<string>dwarf-with-dsym</string>
+				<key>DEVELOPMENT_TEAM</key>
+				<string>9ZD8PMAKKN</string>
+				<key>ENABLE_USER_SCRIPT_SANDBOXING</key>
+				<string>YES</string>
+				<key>GCC_C_LANGUAGE_STANDARD</key>
+				<string>gnu17</string>
+				<key>GENERATE_INFOPLIST_FILE</key>
+				<string>YES</string>
+				<key>INFOPLIST_FILE</key>
+				<string>OneSignalNotificationServiceExtension/Info.plist</string>
+				<key>INFOPLIST_KEY_CFBundleDisplayName</key>
+				<string>OneSignalNotificationServiceExtension</string>
+				<key>INFOPLIST_KEY_NSHumanReadableCopyright</key>
+				<string></string>
+				<key>IPHONEOS_DEPLOYMENT_TARGET</key>
+				<string>26.2</string>
+				<key>LD_RUNPATH_SEARCH_PATHS</key>
+				<array>
+					<string>$(inherited)</string>
+					<string>@executable_path/Frameworks</string>
+					<string>@executable_path/../../Frameworks</string>
+				</array>
+				<key>LOCALIZATION_PREFERS_STRING_CATALOGS</key>
+				<string>YES</string>
+				<key>MARKETING_VERSION</key>
+				<string>1.0</string>
+				<key>MTL_FAST_MATH</key>
+				<string>YES</string>
+				<key>PRODUCT_BUNDLE_IDENTIFIER</key>
+				<string>com.bakerymagaraj.pudukkottai.OneSignalNotificationServiceExtension</string>
+				<key>PRODUCT_NAME</key>
+				<string>$(TARGET_NAME)</string>
+				<key>SKIP_INSTALL</key>
+				<string>YES</string>
+				<key>STRING_CATALOG_GENERATE_SYMBOLS</key>
+				<string>YES</string>
+				<key>SWIFT_APPROACHABLE_CONCURRENCY</key>
+				<string>YES</string>
+				<key>SWIFT_COMPILATION_MODE</key>
+				<string>wholemodule</string>
+				<key>SWIFT_EMIT_LOC_STRINGS</key>
+				<string>YES</string>
+				<key>SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY</key>
+				<string>YES</string>
+				<key>SWIFT_VERSION</key>
+				<string>5.0</string>
+				<key>TARGETED_DEVICE_FAMILY</key>
+				<string>1,2</string>
+			</dict>
+			<key>isa</key>
+			<string>XCBuildConfiguration</string>
+			<key>name</key>
+			<string>Release</string>
+		</dict>
+		<key>05ECDEC52F7FD8BC00192D36</key>
+		<dict>
+			<key>buildActionMask</key>
+			<string>2147483647</string>
+			<key>dstPath</key>
+			<string></string>
+			<key>dstSubfolderSpec</key>
+			<string>13</string>
+			<key>files</key>
+			<array>
+				<string>05ECDEC02F7FD8BC00192D36</string>
+			</array>
+			<key>isa</key>
+			<string>PBXCopyFilesBuildPhase</string>
+			<key>name</key>
+			<string>Embed Foundation Extensions</string>
+			<key>runOnlyForDeploymentPostprocessing</key>
+			<string>0</string>
+		</dict>
+		<key>13093D152B5C864961470D50</key>
+		<dict>
+			<key>fileRef</key>
+			<string>7A231734C8868060AA64FDA4</string>
+			<key>isa</key>
+			<string>PBXBuildFile</string>
+		</dict>
+		<key>13B07F861A680F5B00A75B9A</key>
+		<key>13B07F861A680F5B00A75B9A</key>
+		<dict>
+		<dict>
+			<key>buildConfigurationList</key>
+			<key>buildConfigurationList</key>
+			<string>13B07F931A680F5B00A75B9A</string>
+			<string>13B07F931A680F5B00A75B9A</string>
+                        <key>buildPhases</key>
+                        <array>
+                                <string>331915D15FA6238CB7FA8C56</string>
+                                <string>13B07F871A680F5B00A75B9A</string>
+                                <string>13B07F8C1A680F5B00A75B9A</string>
+                                <string>13B07F8E1A680F5B00A75B9A</string>
+                                <string>00DD1BFF1BD5951E006B06BC</string>
+                                <string>D48D1DB3F18C0D03B8DDFE3B</string>
+                                <string>8A3F3E32BFF4B926BEA33F8A</string>
+                                <string>05ECDEC52F7FD8BC00192D36</string>
+                                <string>0428BE74B783D55FF501B8D6</string>
+                        </array>
+			<key>buildPhases</key>
+			<array>
+                                <string>331915D15FA6238CB7FA8C56</string>
+                                <string>13B07F871A680F5B00A75B9A</string>
+                                <string>13B07F8C1A680F5B00A75B9A</string>
+                                <string>13B07F8E1A680F5B00A75B9A</string>
+                                <string>00DD1BFF1BD5951E006B06BC</string>
+                                <string>D48D1DB3F18C0D03B8DDFE3B</string>
+                                <string>8A3F3E32BFF4B926BEA33F8A</string>
+                                <string>05ECDEC52F7FD8BC00192D36</string>
+                                <string>0428BE74B783D55FF501B8D6</string>
+			<key>buildRules</key>
+			<key>buildRules</key>
+			<array/>
+			<key>dependencies</key>
+			<array>
+				<string>05ECDEBF2F7FD8BC00192D36</string>
+			</array>
+			<key>isa</key>
+			<string>PBXNativeTarget</string>
+			<key>name</key>
+			<string>BakeryMaharaj</string>
+			<key>productName</key>
+			<string>BakeryMaharaj</string>
+			<key>productReference</key>
+			<string>13B07F961A680F5B00A75B9A</string>
+			<key>productType</key>
+			<string>com.apple.product-type.application</string>
+		</dict>
+		<key>13B07F871A680F5B00A75B9A</key>
+		<dict>
+			<key>buildActionMask</key>
+			<string>2147483647</string>
+			<key>files</key>
+			<array>
+				<string>761780ED2CA45674006654EE</string>
+			</array>
+			<key>isa</key>
+			<string>PBXSourcesBuildPhase</string>
+			<key>runOnlyForDeploymentPostprocessing</key>
+			<string>0</string>
+		</dict>
+		<key>13B07F8C1A680F5B00A75B9A</key>
+		<dict>
+			<key>buildActionMask</key>
+			<string>2147483647</string>
+			<key>files</key>
+			<array>
+				<string>13093D152B5C864961470D50</string>
+			</array>
+			<key>isa</key>
+			<string>PBXFrameworksBuildPhase</string>
+			<key>runOnlyForDeploymentPostprocessing</key>
+			<string>0</string>
+		</dict>
+		<key>13B07F8E1A680F5B00A75B9A</key>
+		<dict>
+			<key>buildActionMask</key>
+			<string>2147483647</string>
+			<key>files</key>
+			<array>
+				<string>81AB9BB82411601600AC10FF</string>
+				<string>058928912F7FA636004B4FF5</string>
+				<string>13B07FBF1A68108700A75B9A</string>
+				<string>C573775EC40A4CBA98A04D01</string>
+				<string>2C709DAF1452442A86561E1F</string>
+				<string>DA7674388A77424BB4F63E9A</string>
+				<string>3A5AB8CCDE9640EDBB2877E7</string>
+				<string>A254DC64493F345F44C02FBA</string>
+			</array>
+			<key>isa</key>
+			<string>PBXResourcesBuildPhase</string>
+			<key>runOnlyForDeploymentPostprocessing</key>
+			<string>0</string>
+		</dict>
+		<key>13B07F931A680F5B00A75B9A</key>
+		<dict>
+			<key>buildConfigurations</key>
+			<array>
+				<string>13B07F941A680F5B00A75B9A</string>
+				<string>13B07F951A680F5B00A75B9A</string>
+			</array>
+			<key>defaultConfigurationIsVisible</key>
+			<string>0</string>
+			<key>defaultConfigurationName</key>
+			<string>Release</string>
+			<key>isa</key>
+			<string>XCConfigurationList</string>
+		</dict>
+		<key>13B07F941A680F5B00A75B9A</key>
+		<dict>
+			<key>baseConfigurationReference</key>
+			<string>BCEDA2EA503D13903335AB46</string>
+			<key>buildSettings</key>
+			<dict>
+				<key>ASSETCATALOG_COMPILER_APPICON_NAME</key>
+				<string>AppIcon</string>
+				<key>CLANG_ENABLE_MODULES</key>
+				<string>YES</string>
+				<key>CODE_SIGN_ENTITLEMENTS</key>
+				<string>BakeryMaharaj/BakeryMaharaj.entitlements</string>
+				<key>CURRENT_PROJECT_VERSION</key>
+				<string>1</string>
+				<key>DEVELOPMENT_TEAM</key>
+				<string>9ZD8PMAKKN</string>
+				<key>ENABLE_BITCODE</key>
+				<string>NO</string>
+				<key>INFOPLIST_FILE</key>
+				<string>BakeryMaharaj/Info.plist</string>
+				<key>INFOPLIST_KEY_CFBundleDisplayName</key>
+				<string>BakeryMaharaj</string>
+				<key>IPHONEOS_DEPLOYMENT_TARGET</key>
+				<string>15.1</string>
+				<key>LD_RUNPATH_SEARCH_PATHS</key>
+				<array>
+					<string>$(inherited)</string>
+					<string>@executable_path/Frameworks</string>
+				</array>
+				<key>MARKETING_VERSION</key>
+				<string>1.0</string>
+				<key>OTHER_LDFLAGS</key>
+				<array>
+					<string>$(inherited)</string>
+					<string>-ObjC</string>
+					<string>-lc++</string>
+				</array>
+				<key>PRODUCT_BUNDLE_IDENTIFIER</key>
+				<string>com.bakerymagaraj.pudukkottai</string>
+				<key>PRODUCT_NAME</key>
+				<string>BakeryMaharaj</string>
+				<key>SWIFT_OPTIMIZATION_LEVEL</key>
+				<string>-Onone</string>
+				<key>SWIFT_VERSION</key>
+				<string>5.0</string>
+				<key>VERSIONING_SYSTEM</key>
+				<string>apple-generic</string>
+			</dict>
+			<key>isa</key>
+			<string>XCBuildConfiguration</string>
+			<key>name</key>
+			<string>Debug</string>
+		</dict>
+		<key>13B07F951A680F5B00A75B9A</key>
+		<dict>
+			<key>baseConfigurationReference</key>
+			<string>46FD8D14127A842E7DE53F5C</string>
+			<key>buildSettings</key>
+			<dict>
+				<key>ASSETCATALOG_COMPILER_APPICON_NAME</key>
+				<string>AppIcon</string>
+				<key>CLANG_ENABLE_MODULES</key>
+				<string>YES</string>
+				<key>CODE_SIGN_ENTITLEMENTS</key>
+				<string>BakeryMaharaj/BakeryMaharaj.entitlements</string>
+				<key>CURRENT_PROJECT_VERSION</key>
+				<string>1</string>
+				<key>DEVELOPMENT_TEAM</key>
+				<string>9ZD8PMAKKN</string>
+				<key>INFOPLIST_FILE</key>
+				<string>BakeryMaharaj/Info.plist</string>
+				<key>INFOPLIST_KEY_CFBundleDisplayName</key>
+				<string>BakeryMaharaj</string>
+				<key>IPHONEOS_DEPLOYMENT_TARGET</key>
+				<string>15.1</string>
+				<key>LD_RUNPATH_SEARCH_PATHS</key>
+				<array>
+					<string>$(inherited)</string>
+					<string>@executable_path/Frameworks</string>
+				</array>
+				<key>MARKETING_VERSION</key>
+				<string>1.0</string>
+				<key>OTHER_LDFLAGS</key>
+				<array>
+					<string>$(inherited)</string>
+					<string>-ObjC</string>
+					<string>-lc++</string>
+				</array>
+				<key>PRODUCT_BUNDLE_IDENTIFIER</key>
+				<string>com.bakerymagaraj.pudukkottai</string>
+				<key>PRODUCT_NAME</key>
+				<string>BakeryMaharaj</string>
+				<key>SWIFT_VERSION</key>
+				<string>5.0</string>
+				<key>VERSIONING_SYSTEM</key>
+				<string>apple-generic</string>
+			</dict>
+			<key>isa</key>
+			<string>XCBuildConfiguration</string>
+			<key>name</key>
+			<string>Release</string>
+		</dict>
+		<key>13B07F961A680F5B00A75B9A</key>
+		<dict>
+			<key>explicitFileType</key>
+			<string>wrapper.application</string>
+			<key>includeInIndex</key>
+			<string>0</string>
+			<key>isa</key>
+			<string>PBXFileReference</string>
+			<key>path</key>
+			<string>BakeryMaharaj.app</string>
+			<key>sourceTree</key>
+			<string>BUILT_PRODUCTS_DIR</string>
+		</dict>
+		<key>13B07FAE1A68108700A75B9A</key>
+		<dict>
+			<key>children</key>
+			<array>
+				<string>05ECDEB42F7FD7A300192D36</string>
+				<string>13B07FB51A68108700A75B9A</string>
+				<string>761780EC2CA45674006654EE</string>
+				<string>13B07FB61A68108700A75B9A</string>
+				<string>81AB9BB72411601600AC10FF</string>
+				<string>13B07FB81A68108700A75B9A</string>
+			</array>
+			<key>isa</key>
+			<string>PBXGroup</string>
+			<key>name</key>
+			<string>BakeryMaharaj</string>
+			<key>sourceTree</key>
+			<string>&lt;group&gt;</string>
+		</dict>
+		<key>13B07FB51A68108700A75B9A</key>
+		<dict>
+			<key>isa</key>
+			<string>PBXFileReference</string>
+			<key>lastKnownFileType</key>
+			<string>folder.assetcatalog</string>
+			<key>name</key>
+			<string>Images.xcassets</string>
+			<key>path</key>
+			<string>BakeryMaharaj/Images.xcassets</string>
+			<key>sourceTree</key>
+			<string>&lt;group&gt;</string>
+		</dict>
+		<key>13B07FB61A68108700A75B9A</key>
+		<dict>
+			<key>fileEncoding</key>
+			<string>4</string>
+			<key>isa</key>
+			<string>PBXFileReference</string>
+			<key>lastKnownFileType</key>
+			<string>text.plist.xml</string>
+			<key>name</key>
+			<string>Info.plist</string>
+			<key>path</key>
+			<string>BakeryMaharaj/Info.plist</string>
+			<key>sourceTree</key>
+			<string>&lt;group&gt;</string>
+		</dict>
+		<key>13B07FB81A68108700A75B9A</key>
+		<dict>
+			<key>fileEncoding</key>
+			<string>4</string>
+			<key>isa</key>
+			<string>PBXFileReference</string>
+			<key>lastKnownFileType</key>
+			<string>text.plist.xml</string>
+			<key>name</key>
+			<string>PrivacyInfo.xcprivacy</string>
+			<key>path</key>
+			<string>BakeryMaharaj/PrivacyInfo.xcprivacy</string>
+			<key>sourceTree</key>
+			<string>&lt;group&gt;</string>
+		</dict>
+		<key>13B07FBF1A68108700A75B9A</key>
+		<dict>
+			<key>fileRef</key>
+			<string>13B07FB51A68108700A75B9A</string>
+			<key>isa</key>
+			<string>PBXBuildFile</string>
+		</dict>
+		<key>201360F9FC00DF1AC7A3ED50</key>
+		<dict>
+			<key>includeInIndex</key>
+			<string>1</string>
+			<key>isa</key>
+			<string>PBXFileReference</string>
+			<key>lastKnownFileType</key>
+			<string>text.xcconfig</string>
+			<key>name</key>
+			<string>Pods-OneSignalNotificationServiceExtension.debug.xcconfig</string>
+			<key>path</key>
+			<string>Target Support Files/Pods-OneSignalNotificationServiceExtension/Pods-OneSignalNotificationServiceExtension.debug.xcconfig</string>
+			<key>sourceTree</key>
+			<string>&lt;group&gt;</string>
+		</dict>
+		<key>2C709DAF1452442A86561E1F</key>
+		<dict>
+			<key>fileRef</key>
+			<string>D86F91727E1F477D85E1F8A3</string>
+			<key>isa</key>
+			<string>PBXBuildFile</string>
+		</dict>
+		<key>2D16E6871FA4F8E400B85C8A</key>
+		<dict>
+			<key>children</key>
+			<array>
+				<string>ED297162215061F000B7C4FE</string>
+				<string>7A231734C8868060AA64FDA4</string>
+				<string>E45B0F0486B0F6DBDE8250D4</string>
+			</array>
+			<key>isa</key>
+			<string>PBXGroup</string>
+			<key>name</key>
+			<string>Frameworks</string>
+			<key>sourceTree</key>
+			<string>&lt;group&gt;</string>
+		</dict>
+		<key>331915D15FA6238CB7FA8C56</key>
+		<dict>
+			<key>buildActionMask</key>
+			<string>2147483647</string>
+			<key>files</key>
+			<array/>
+			<key>inputFileListPaths</key>
+			<array/>
+			<key>inputPaths</key>
+			<array>
+				<string>${PODS_PODFILE_DIR_PATH}/Podfile.lock</string>
+				<string>${PODS_ROOT}/Manifest.lock</string>
+			</array>
+			<key>isa</key>
+			<string>PBXShellScriptBuildPhase</string>
+			<key>name</key>
+			<string>[CP] Check Pods Manifest.lock</string>
+			<key>outputFileListPaths</key>
+			<array/>
+			<key>outputPaths</key>
+			<array>
+				<string>$(DERIVED_FILE_DIR)/Pods-BakeryMaharaj-checkManifestLockResult.txt</string>
+			</array>
+			<key>runOnlyForDeploymentPostprocessing</key>
+			<string>0</string>
+			<key>shellPath</key>
+			<string>/bin/sh</string>
+			<key>shellScript</key>
+			<string>diff "${PODS_PODFILE_DIR_PATH}/Podfile.lock" "${PODS_ROOT}/Manifest.lock" &gt; /dev/null
+if [ $? != 0 ] ; then
+    # print error to STDERR
+    echo "error: The sandbox is not in sync with the Podfile.lock. Run 'pod install' or update your CocoaPods installation." &gt;&amp;2
+    exit 1
+fi
+# This output is used by Xcode 'outputs' to avoid re-running this script phase.
+echo "SUCCESS" &gt; "${SCRIPT_OUTPUT_FILE_0}"
+</string>
+			<key>showEnvVarsInLog</key>
+			<string>0</string>
+		</dict>
+		<key>3A5AB8CCDE9640EDBB2877E7</key>
+		<dict>
+			<key>fileRef</key>
+			<string>72E0B259C05543D2A7C373A4</string>
+			<key>isa</key>
+			<string>PBXBuildFile</string>
+		</dict>
+		<key>46FD8D14127A842E7DE53F5C</key>
+		<dict>
+			<key>includeInIndex</key>
+			<string>1</string>
+			<key>isa</key>
+			<string>PBXFileReference</string>
+			<key>lastKnownFileType</key>
+			<string>text.xcconfig</string>
+			<key>name</key>
+			<string>Pods-BakeryMaharaj.release.xcconfig</string>
+			<key>path</key>
+			<string>Target Support Files/Pods-BakeryMaharaj/Pods-BakeryMaharaj.release.xcconfig</string>
+			<key>sourceTree</key>
+			<string>&lt;group&gt;</string>
+		</dict>
+		<key>72E0B259C05543D2A7C373A4</key>
+		<dict>
+			<key>explicitFileType</key>
+			<string>undefined</string>
+			<key>fileEncoding</key>
+			<string>9</string>
+			<key>includeInIndex</key>
+			<string>0</string>
+			<key>isa</key>
+			<string>PBXFileReference</string>
+			<key>lastKnownFileType</key>
+			<string>unknown</string>
+			<key>name</key>
+			<string>Lato-semi.ttf</string>
+			<key>path</key>
+			<string>../assets/fonts/Lato-semi.ttf</string>
+			<key>sourceTree</key>
+			<string>&lt;group&gt;</string>
+		</dict>
+		<key>761780EC2CA45674006654EE</key>
+		<dict>
+			<key>isa</key>
+			<string>PBXFileReference</string>
+			<key>lastKnownFileType</key>
+			<string>sourcecode.swift</string>
+			<key>name</key>
+			<string>AppDelegate.swift</string>
+			<key>path</key>
+			<string>BakeryMaharaj/AppDelegate.swift</string>
+			<key>sourceTree</key>
+			<string>&lt;group&gt;</string>
+		</dict>
+		<key>761780ED2CA45674006654EE</key>
+		<dict>
+			<key>fileRef</key>
+			<string>761780EC2CA45674006654EE</string>
+			<key>isa</key>
+			<string>PBXBuildFile</string>
+		</dict>
+		<key>7A231734C8868060AA64FDA4</key>
+		<dict>
+			<key>explicitFileType</key>
+			<string>wrapper.framework</string>
+			<key>includeInIndex</key>
+			<string>0</string>
+			<key>isa</key>
+			<string>PBXFileReference</string>
+			<key>path</key>
+			<string>Pods_BakeryMaharaj.framework</string>
+			<key>sourceTree</key>
+			<string>BUILT_PRODUCTS_DIR</string>
+		</dict>
+		<key>81AB9BB72411601600AC10FF</key>
+		<dict>
+			<key>fileEncoding</key>
+			<string>4</string>
+			<key>isa</key>
+			<string>PBXFileReference</string>
+			<key>lastKnownFileType</key>
+			<string>file.storyboard</string>
+			<key>name</key>
+			<string>LaunchScreen.storyboard</string>
+			<key>path</key>
+			<string>BakeryMaharaj/LaunchScreen.storyboard</string>
+			<key>sourceTree</key>
+			<string>&lt;group&gt;</string>
+		</dict>
+		<key>81AB9BB82411601600AC10FF</key>
+		<dict>
+			<key>fileRef</key>
+			<string>81AB9BB72411601600AC10FF</string>
+			<key>isa</key>
+			<string>PBXBuildFile</string>
+		</dict>
+		<key>832341AE1AAA6A7D00B99B32</key>
+		<dict>
+			<key>children</key>
+			<array/>
+			<key>isa</key>
+			<string>PBXGroup</string>
+			<key>name</key>
+			<string>Libraries</string>
+			<key>sourceTree</key>
+			<string>&lt;group&gt;</string>
+		</dict>
+		<key>83CBB9F61A601CBA00E9B192</key>
+		<dict>
+			<key>children</key>
+			<array>
+				<string>058928902F7FA636004B4FF5</string>
+				<string>13B07FAE1A68108700A75B9A</string>
+				<string>832341AE1AAA6A7D00B99B32</string>
+				<string>05ECDEBA2F7FD8BC00192D36</string>
+				<string>83CBBA001A601CBA00E9B192</string>
+				<string>2D16E6871FA4F8E400B85C8A</string>
+				<string>BBD78D7AC51CEA395F1C20DB</string>
+				<string>8EDA242A8D2A4F75A52E6536</string>
+			</array>
+			<key>indentWidth</key>
+			<string>2</string>
+			<key>isa</key>
+			<string>PBXGroup</string>
+			<key>sourceTree</key>
+			<string>&lt;group&gt;</string>
+			<key>tabWidth</key>
+			<string>2</string>
+			<key>usesTabs</key>
+			<string>0</string>
+		</dict>
+		<key>83CBB9F71A601CBA00E9B192</key>
+		<dict>
+			<key>attributes</key>
+			<dict>
+				<key>LastSwiftUpdateCheck</key>
+				<string>2620</string>
+				<key>LastUpgradeCheck</key>
+				<string>1210</string>
+				<key>TargetAttributes</key>
+				<dict>
+					<key>05ECDEB82F7FD8BC00192D36</key>
+					<dict>
+						<key>CreatedOnToolsVersion</key>
+						<string>26.2</string>
+					</dict>
+					<key>13B07F861A680F5B00A75B9A</key>
+					<key>13B07F861A680F5B00A75B9A</key>
+					<dict>
+					<dict>
+						<key>LastSwiftMigration</key>
+						<key>LastSwiftMigration</key>
+						<string>1120</string>
+						<string>1120</string>
+					</dict>
+					</dict>
+				</dict>
+				</dict>
+			</dict>
+			</dict>
+			<key>buildConfigurationList</key>
+			<key>buildConfigurationList</key>
+			<string>83CBB9FA1A601CBA00E9B192</string>
+			<string>83CBB9FA1A601CBA00E9B192</string>
+			<key>compatibilityVersion</key>
+			<key>compatibilityVersion</key>
+			<string>Xcode 12.0</string>
+			<string>Xcode 12.0</string>
+			<key>developmentRegion</key>
+			<key>developmentRegion</key>
+			<string>en</string>
+			<string>en</string>
+			<key>hasScannedForEncodings</key>
+			<key>hasScannedForEncodings</key>
+			<string>0</string>
+			<string>0</string>
+			<key>isa</key>
+			<key>isa</key>
+			<string>PBXProject</string>
+			<string>PBXProject</string>
+			<key>knownRegions</key>
+			<key>knownRegions</key>
+			<array>
+			<array>
+				<string>en</string>
+				<string>en</string>
+				<string>Base</string>
+				<string>Base</string>
+			</array>
+			</array>
+			<key>mainGroup</key>
+			<key>mainGroup</key>
+			<string>83CBB9F61A601CBA00E9B192</string>
+			<string>83CBB9F61A601CBA00E9B192</string>
+			<key>productRefGroup</key>
+			<key>productRefGroup</key>
+			<string>83CBBA001A601CBA00E9B192</string>
+			<string>83CBBA001A601CBA00E9B192</string>
+			<key>projectDirPath</key>
+			<key>projectDirPath</key>
+			<string></string>
+			<string></string>
+			<key>projectRoot</key>
+			<key>projectRoot</key>
+			<string></string>
+			<string></string>
+			<key>targets</key>
+			<key>targets</key>
+			<array>
+			<array>
+				<string>13B07F861A680F5B00A75B9A</string>
+				<string>13B07F861A680F5B00A75B9A</string>
+				<string>05ECDEB82F7FD8BC00192D36</string>
+				<string>05ECDEB82F7FD8BC00192D36</string>
+			</array>
+			</array>
+		</dict>
+		</dict>
+		<key>83CBB9FA1A601CBA00E9B192</key>
+		<key>83CBB9FA1A601CBA00E9B192</key>
+		<dict>
+		<dict>
+			<key>buildConfigurations</key>
+			<key>buildConfigurations</key>
+			<array>
+			<array>
+				<string>83CBBA201A601CBA00E9B192</string>
+				<string>83CBBA201A601CBA00E9B192</string>
+				<string>83CBBA211A601CBA00E9B192</string>
+				<string>83CBBA211A601CBA00E9B192</string>
+			</array>
+			</array>
+			<key>defaultConfigurationIsVisible</key>
+			<key>defaultConfigurationIsVisible</key>
+			<string>0</string>
+			<string>0</string>
+			<key>defaultConfigurationName</key>
+			<key>defaultConfigurationName</key>
+			<string>Release</string>
+			<string>Release</string>
+			<key>isa</key>
+			<key>isa</key>
+			<string>XCConfigurationList</string>
+			<string>XCConfigurationList</string>
+		</dict>
+		</dict>
+		<key>83CBBA001A601CBA00E9B192</key>
+		<key>83CBBA001A601CBA00E9B192</key>
+		<dict>
+		<dict>
+			<key>children</key>
+			<key>children</key>
+			<array>
+			<array>
+				<string>13B07F961A680F5B00A75B9A</string>
+				<string>13B07F961A680F5B00A75B9A</string>
+				<string>05ECDEB92F7FD8BC00192D36</string>
+				<string>05ECDEB92F7FD8BC00192D36</string>
+			</array>
+			</array>
+			<key>isa</key>
+			<key>isa</key>
+			<string>PBXGroup</string>
+			<string>PBXGroup</string>
+			<key>name</key>
+			<key>name</key>
+			<string>Products</string>
+			<string>Products</string>
+			<key>sourceTree</key>
+			<key>sourceTree</key>
+			<string>&lt;group&gt;</string>
+			<string>&lt;group&gt;</string>
+		</dict>
+		</dict>
+		<key>83CBBA201A601CBA00E9B192</key>
+		<key>83CBBA201A601CBA00E9B192</key>
+		<dict>
+		<dict>
+			<key>buildSettings</key>
+			<key>buildSettings</key>
+			<dict>
+			<dict>
+				<key>ALWAYS_SEARCH_USER_PATHS</key>
+				<key>ALWAYS_SEARCH_USER_PATHS</key>
+				<string>NO</string>
+				<string>NO</string>
+				<key>CLANG_ANALYZER_LOCALIZABILITY_NONLOCALIZED</key>
+				<key>CLANG_ANALYZER_LOCALIZABILITY_NONLOCALIZED</key>
+				<string>YES</string>
+				<string>YES</string>
+				<key>CLANG_CXX_LANGUAGE_STANDARD</key>
+				<key>CLANG_CXX_LANGUAGE_STANDARD</key>
+				<string>c++20</string>
+				<string>c++20</string>
+				<key>CLANG_CXX_LIBRARY</key>
+				<key>CLANG_CXX_LIBRARY</key>
+				<string>libc++</string>
+				<string>libc++</string>
+				<key>CLANG_ENABLE_MODULES</key>
+				<key>CLANG_ENABLE_MODULES</key>
+				<string>YES</string>
+				<string>YES</string>
+				<key>CLANG_ENABLE_OBJC_ARC</key>
+				<key>CLANG_ENABLE_OBJC_ARC</key>
+				<string>YES</string>
+				<string>YES</string>
+				<key>CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING</key>
+				<key>CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING</key>
+				<string>YES</string>
+				<string>YES</string>
+				<key>CLANG_WARN_BOOL_CONVERSION</key>
+				<key>CLANG_WARN_BOOL_CONVERSION</key>
+				<string>YES</string>
+				<string>YES</string>
+				<key>CLANG_WARN_COMMA</key>
+				<key>CLANG_WARN_COMMA</key>
+				<string>YES</string>
+				<string>YES</string>
+				<key>CLANG_WARN_CONSTANT_CONVERSION</key>
+				<key>CLANG_WARN_CONSTANT_CONVERSION</key>
+				<string>YES</string>
+				<string>YES</string>
+				<key>CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS</key>
+				<key>CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS</key>
+				<string>YES</string>
+				<string>YES</string>
+				<key>CLANG_WARN_DIRECT_OBJC_ISA_USAGE</key>
+				<key>CLANG_WARN_DIRECT_OBJC_ISA_USAGE</key>
+				<string>YES_ERROR</string>
+				<string>YES_ERROR</string>
+				<key>CLANG_WARN_EMPTY_BODY</key>
+				<key>CLANG_WARN_EMPTY_BODY</key>
+				<string>YES</string>
+				<string>YES</string>
+				<key>CLANG_WARN_ENUM_CONVERSION</key>
+				<key>CLANG_WARN_ENUM_CONVERSION</key>
+				<string>YES</string>
+				<string>YES</string>
+				<key>CLANG_WARN_INFINITE_RECURSION</key>
+				<key>CLANG_WARN_INFINITE_RECURSION</key>
+				<string>YES</string>
+				<string>YES</string>
+				<key>CLANG_WARN_INT_CONVERSION</key>
+				<key>CLANG_WARN_INT_CONVERSION</key>
+				<string>YES</string>
+				<string>YES</string>
+				<key>CLANG_WARN_NON_LITERAL_NULL_CONVERSION</key>
+				<key>CLANG_WARN_NON_LITERAL_NULL_CONVERSION</key>
+				<string>YES</string>
+				<string>YES</string>
+				<key>CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF</key>
+				<key>CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF</key>
+				<string>YES</string>
+				<string>YES</string>
+				<key>CLANG_WARN_OBJC_LITERAL_CONVERSION</key>
+				<key>CLANG_WARN_OBJC_LITERAL_CONVERSION</key>
+				<string>YES</string>
+				<string>YES</string>
+				<key>CLANG_WARN_OBJC_ROOT_CLASS</key>
+				<key>CLANG_WARN_OBJC_ROOT_CLASS</key>
+				<string>YES_ERROR</string>
+				<string>YES_ERROR</string>
+				<key>CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER</key>
+				<key>CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER</key>
+				<string>YES</string>
+				<string>YES</string>
+				<key>CLANG_WARN_RANGE_LOOP_ANALYSIS</key>
+				<key>CLANG_WARN_RANGE_LOOP_ANALYSIS</key>
+				<string>YES</string>
+				<string>YES</string>
+				<key>CLANG_WARN_STRICT_PROTOTYPES</key>
+				<key>CLANG_WARN_STRICT_PROTOTYPES</key>
+				<string>YES</string>
+				<string>YES</string>
+				<key>CLANG_WARN_SUSPICIOUS_MOVE</key>
+				<key>CLANG_WARN_SUSPICIOUS_MOVE</key>
+				<string>YES</string>
+				<string>YES</string>
+				<key>CLANG_WARN_UNREACHABLE_CODE</key>
+				<key>CLANG_WARN_UNREACHABLE_CODE</key>
+				<string>YES</string>
+				<string>YES</string>
+				<key>CLANG_WARN__DUPLICATE_METHOD_MATCH</key>
+				<key>CLANG_WARN__DUPLICATE_METHOD_MATCH</key>
+				<string>YES</string>
+				<string>YES</string>
+				<key>CODE_SIGN_IDENTITY[sdk=iphoneos*]</key>
+				<key>CODE_SIGN_IDENTITY[sdk=iphoneos*]</key>
+				<string>iPhone Developer</string>
+				<string>iPhone Developer</string>
+				<key>COPY_PHASE_STRIP</key>
+				<key>COPY_PHASE_STRIP</key>
+				<string>NO</string>
+				<string>NO</string>
+				<key>ENABLE_STRICT_OBJC_MSGSEND</key>
+				<key>ENABLE_STRICT_OBJC_MSGSEND</key>
+				<string>YES</string>
+				<string>YES</string>
+				<key>ENABLE_TESTABILITY</key>
+				<key>ENABLE_TESTABILITY</key>
+				<string>YES</string>
+				<string>YES</string>
+				<key>EXCLUDED_ARCHS[sdk=iphonesimulator*]</key>
+				<key>EXCLUDED_ARCHS[sdk=iphonesimulator*]</key>
+				<string></string>
+				<string></string>
+				<key>GCC_C_LANGUAGE_STANDARD</key>
+				<key>GCC_C_LANGUAGE_STANDARD</key>
+				<string>gnu99</string>
+				<string>gnu99</string>
+				<key>GCC_DYNAMIC_NO_PIC</key>
+				<key>GCC_DYNAMIC_NO_PIC</key>
+				<string>NO</string>
+				<string>NO</string>
+				<key>GCC_NO_COMMON_BLOCKS</key>
+				<key>GCC_NO_COMMON_BLOCKS</key>
+				<string>YES</string>
+				<string>YES</string>
+				<key>GCC_OPTIMIZATION_LEVEL</key>
+				<key>GCC_OPTIMIZATION_LEVEL</key>
+				<string>0</string>
+				<string>0</string>
+				<key>GCC_PREPROCESSOR_DEFINITIONS</key>
+				<key>GCC_PREPROCESSOR_DEFINITIONS</key>
+				<array>
+				<array>
+					<string>DEBUG=1</string>
+					<string>DEBUG=1</string>
+					<string>$(inherited)</string>
+					<string>$(inherited)</string>
+				</array>
+				</array>
+				<key>GCC_SYMBOLS_PRIVATE_EXTERN</key>
+				<key>GCC_SYMBOLS_PRIVATE_EXTERN</key>
+				<string>NO</string>
+				<string>NO</string>
+				<key>GCC_WARN_64_TO_32_BIT_CONVERSION</key>
+				<key>GCC_WARN_64_TO_32_BIT_CONVERSION</key>
+				<string>YES</string>
+				<string>YES</string>
+				<key>GCC_WARN_ABOUT_RETURN_TYPE</key>
+				<key>GCC_WARN_ABOUT_RETURN_TYPE</key>
+				<string>YES_ERROR</string>
+				<string>YES_ERROR</string>
+				<key>GCC_WARN_UNDECLARED_SELECTOR</key>
+				<key>GCC_WARN_UNDECLARED_SELECTOR</key>
+				<string>YES</string>
+				<string>YES</string>
+				<key>GCC_WARN_UNINITIALIZED_AUTOS</key>
+				<key>GCC_WARN_UNINITIALIZED_AUTOS</key>
+				<string>YES_AGGRESSIVE</string>
+				<string>YES_AGGRESSIVE</string>
+				<key>GCC_WARN_UNUSED_FUNCTION</key>
+				<key>GCC_WARN_UNUSED_FUNCTION</key>
+				<string>YES</string>
+				<string>YES</string>
+				<key>GCC_WARN_UNUSED_VARIABLE</key>
+				<key>GCC_WARN_UNUSED_VARIABLE</key>
+				<string>YES</string>
+				<string>YES</string>
+				<key>HEADER_SEARCH_PATHS</key>
+				<key>HEADER_SEARCH_PATHS</key>
+				<array>
+				<array>
+					<string>$(inherited)</string>
+					<string>$(inherited)</string>
+					<string>${PODS_CONFIGURATION_BUILD_DIR}/ReactCommon/ReactCommon.framework/Headers</string>
+					<string>${PODS_CONFIGURATION_BUILD_DIR}/ReactCommon/ReactCommon.framework/Headers</string>
+					<string>${PODS_CONFIGURATION_BUILD_DIR}/ReactCommon/ReactCommon.framework/Headers/react/nativemodule/core</string>
+					<string>${PODS_CONFIGURATION_BUILD_DIR}/ReactCommon/ReactCommon.framework/Headers/react/nativemodule/core</string>
+					<string>${PODS_CONFIGURATION_BUILD_DIR}/React-runtimeexecutor/React_runtimeexecutor.framework/Headers</string>
+					<string>${PODS_CONFIGURATION_BUILD_DIR}/React-runtimeexecutor/React_runtimeexecutor.framework/Headers</string>
+					<string>${PODS_CONFIGURATION_BUILD_DIR}/React-runtimeexecutor/React_runtimeexecutor.framework/Headers/platform/ios</string>
+					<string>${PODS_CONFIGURATION_BUILD_DIR}/React-runtimeexecutor/React_runtimeexecutor.framework/Headers/platform/ios</string>
+					<string>${PODS_CONFIGURATION_BUILD_DIR}/ReactCommon-Samples/ReactCommon_Samples.framework/Headers</string>
+					<string>${PODS_CONFIGURATION_BUILD_DIR}/ReactCommon-Samples/ReactCommon_Samples.framework/Headers</string>
+					<string>${PODS_CONFIGURATION_BUILD_DIR}/ReactCommon-Samples/ReactCommon_Samples.framework/Headers/platform/ios</string>
+					<string>${PODS_CONFIGURATION_BUILD_DIR}/ReactCommon-Samples/ReactCommon_Samples.framework/Headers/platform/ios</string>
+					<string>${PODS_CONFIGURATION_BUILD_DIR}/React-Fabric/React_Fabric.framework/Headers/react/renderer/components/view/platform/cxx</string>
+					<string>${PODS_CONFIGURATION_BUILD_DIR}/React-Fabric/React_Fabric.framework/Headers/react/renderer/components/view/platform/cxx</string>
+					<string>${PODS_CONFIGURATION_BUILD_DIR}/React-NativeModulesApple/React_NativeModulesApple.framework/Headers</string>
+					<string>${PODS_CONFIGURATION_BUILD_DIR}/React-NativeModulesApple/React_NativeModulesApple.framework/Headers</string>
+					<string>${PODS_CONFIGURATION_BUILD_DIR}/React-graphics/React_graphics.framework/Headers</string>
+					<string>${PODS_CONFIGURATION_BUILD_DIR}/React-graphics/React_graphics.framework/Headers</string>
+					<string>${PODS_CONFIGURATION_BUILD_DIR}/React-graphics/React_graphics.framework/Headers/react/renderer/graphics/platform/ios</string>
+					<string>${PODS_CONFIGURATION_BUILD_DIR}/React-graphics/React_graphics.framework/Headers/react/renderer/graphics/platform/ios</string>
+				</array>
+				</array>
+				<key>IPHONEOS_DEPLOYMENT_TARGET</key>
+				<key>IPHONEOS_DEPLOYMENT_TARGET</key>
+				<string>15.1</string>
+				<string>15.1</string>
+				<key>LD_RUNPATH_SEARCH_PATHS</key>
+				<key>LD_RUNPATH_SEARCH_PATHS</key>
+				<array>
+				<array>
+					<string>/usr/lib/swift</string>
+					<string>/usr/lib/swift</string>
+					<string>$(inherited)</string>
+					<string>$(inherited)</string>
+				</array>
+				</array>
+				<key>LIBRARY_SEARCH_PATHS</key>
+				<key>LIBRARY_SEARCH_PATHS</key>
+				<array>
+				<array>
+					<string>"$(SDKROOT)/usr/lib/swift"</string>
+					<string>"$(SDKROOT)/usr/lib/swift"</string>
+					<string>"$(TOOLCHAIN_DIR)/usr/lib/swift/$(PLATFORM_NAME)"</string>
+					<string>"$(TOOLCHAIN_DIR)/usr/lib/swift/$(PLATFORM_NAME)"</string>
+					<string>"$(inherited)"</string>
+					<string>"$(inherited)"</string>
+				</array>
+				</array>
+				<key>MTL_ENABLE_DEBUG_INFO</key>
+				<key>MTL_ENABLE_DEBUG_INFO</key>
+				<string>YES</string>
+				<string>YES</string>
+				<key>ONLY_ACTIVE_ARCH</key>
+				<key>ONLY_ACTIVE_ARCH</key>
+				<string>YES</string>
+				<string>YES</string>
+				<key>OTHER_CFLAGS</key>
+				<key>OTHER_CFLAGS</key>
+				<string>$(inherited)</string>
+				<string>$(inherited)</string>
+				<key>OTHER_CPLUSPLUSFLAGS</key>
+				<key>OTHER_CPLUSPLUSFLAGS</key>
+				<array>
+				<array>
+					<string>$(OTHER_CFLAGS)</string>
+					<string>$(OTHER_CFLAGS)</string>
+					<string>-DFOLLY_NO_CONFIG</string>
+					<string>-DFOLLY_NO_CONFIG</string>
+					<string>-DFOLLY_MOBILE=1</string>
+					<string>-DFOLLY_MOBILE=1</string>
+					<string>-DFOLLY_USE_LIBCPP=1</string>
+					<string>-DFOLLY_USE_LIBCPP=1</string>
+					<string>-DFOLLY_CFG_NO_COROUTINES=1</string>
+					<string>-DFOLLY_CFG_NO_COROUTINES=1</string>
+					<string>-DFOLLY_HAVE_CLOCK_GETTIME=1</string>
+					<string>-DFOLLY_HAVE_CLOCK_GETTIME=1</string>
+				</array>
+				</array>
+				<key>REACT_NATIVE_PATH</key>
+				<key>REACT_NATIVE_PATH</key>
+				<string>${PODS_ROOT}/../../node_modules/react-native</string>
+				<string>${PODS_ROOT}/../../node_modules/react-native</string>
+				<key>SDKROOT</key>
+				<key>SDKROOT</key>
+				<string>iphoneos</string>
+				<string>iphoneos</string>
+				<key>SWIFT_ACTIVE_COMPILATION_CONDITIONS</key>
+				<key>SWIFT_ACTIVE_COMPILATION_CONDITIONS</key>
+				<string>$(inherited) DEBUG</string>
+				<string>$(inherited) DEBUG</string>
+				<key>USE_HERMES</key>
+				<key>USE_HERMES</key>
+				<string>true</string>
+				<string>true</string>
+			</dict>
+			</dict>
+			<key>isa</key>
+			<key>isa</key>
+			<string>XCBuildConfiguration</string>
+			<string>XCBuildConfiguration</string>
+			<key>name</key>
+			<key>name</key>
+			<string>Debug</string>
+			<string>Debug</string>
+		</dict>
+		</dict>
+		<key>83CBBA211A601CBA00E9B192</key>
+		<key>83CBBA211A601CBA00E9B192</key>
+		<dict>
+		<dict>
+			<key>buildSettings</key>
+			<key>buildSettings</key>
+			<dict>
+			<dict>
+				<key>ALWAYS_SEARCH_USER_PATHS</key>
+				<key>ALWAYS_SEARCH_USER_PATHS</key>
+				<string>NO</string>
+				<string>NO</string>
+				<key>CLANG_ANALYZER_LOCALIZABILITY_NONLOCALIZED</key>
+				<key>CLANG_ANALYZER_LOCALIZABILITY_NONLOCALIZED</key>
+				<string>YES</string>
+				<string>YES</string>
+				<key>CLANG_CXX_LANGUAGE_STANDARD</key>
+				<key>CLANG_CXX_LANGUAGE_STANDARD</key>
+				<string>c++20</string>
+				<string>c++20</string>
+				<key>CLANG_CXX_LIBRARY</key>
+				<key>CLANG_CXX_LIBRARY</key>
+				<string>libc++</string>
+				<string>libc++</string>
+				<key>CLANG_ENABLE_MODULES</key>
+				<key>CLANG_ENABLE_MODULES</key>
+				<string>YES</string>
+				<string>YES</string>
+				<key>CLANG_ENABLE_OBJC_ARC</key>
+				<key>CLANG_ENABLE_OBJC_ARC</key>
+				<string>YES</string>
+				<string>YES</string>
+				<key>CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING</key>
+				<key>CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING</key>
+				<string>YES</string>
+				<string>YES</string>
+				<key>CLANG_WARN_BOOL_CONVERSION</key>
+				<key>CLANG_WARN_BOOL_CONVERSION</key>
+				<string>YES</string>
+				<string>YES</string>
+				<key>CLANG_WARN_COMMA</key>
+				<key>CLANG_WARN_COMMA</key>
+				<string>YES</string>
+				<string>YES</string>
+				<key>CLANG_WARN_CONSTANT_CONVERSION</key>
+				<key>CLANG_WARN_CONSTANT_CONVERSION</key>
+				<string>YES</string>
+				<string>YES</string>
+				<key>CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS</key>
+				<key>CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS</key>
+				<string>YES</string>
+				<string>YES</string>
+				<key>CLANG_WARN_DIRECT_OBJC_ISA_USAGE</key>
+				<key>CLANG_WARN_DIRECT_OBJC_ISA_USAGE</key>
+				<string>YES_ERROR</string>
+				<string>YES_ERROR</string>
+				<key>CLANG_WARN_EMPTY_BODY</key>
+				<key>CLANG_WARN_EMPTY_BODY</key>
+				<string>YES</string>
+				<string>YES</string>
+				<key>CLANG_WARN_ENUM_CONVERSION</key>
+				<key>CLANG_WARN_ENUM_CONVERSION</key>
+				<string>YES</string>
+				<string>YES</string>
+				<key>CLANG_WARN_INFINITE_RECURSION</key>
+				<key>CLANG_WARN_INFINITE_RECURSION</key>
+				<string>YES</string>
+				<string>YES</string>
+				<key>CLANG_WARN_INT_CONVERSION</key>
+				<key>CLANG_WARN_INT_CONVERSION</key>
+				<string>YES</string>
+				<string>YES</string>
+				<key>CLANG_WARN_NON_LITERAL_NULL_CONVERSION</key>
+				<key>CLANG_WARN_NON_LITERAL_NULL_CONVERSION</key>
+				<string>YES</string>
+				<string>YES</string>
+				<key>CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF</key>
+				<key>CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF</key>
+				<string>YES</string>
+				<string>YES</string>
+				<key>CLANG_WARN_OBJC_LITERAL_CONVERSION</key>
+				<key>CLANG_WARN_OBJC_LITERAL_CONVERSION</key>
+				<string>YES</string>
+				<string>YES</string>
+				<key>CLANG_WARN_OBJC_ROOT_CLASS</key>
+				<key>CLANG_WARN_OBJC_ROOT_CLASS</key>
+				<string>YES_ERROR</string>
+				<string>YES_ERROR</string>
+				<key>CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER</key>
+				<key>CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER</key>
+				<string>YES</string>
+				<string>YES</string>
+				<key>CLANG_WARN_RANGE_LOOP_ANALYSIS</key>
+				<key>CLANG_WARN_RANGE_LOOP_ANALYSIS</key>
+				<string>YES</string>
+				<string>YES</string>
+				<key>CLANG_WARN_STRICT_PROTOTYPES</key>
+				<key>CLANG_WARN_STRICT_PROTOTYPES</key>
+				<string>YES</string>
+				<string>YES</string>
+				<key>CLANG_WARN_SUSPICIOUS_MOVE</key>
+				<key>CLANG_WARN_SUSPICIOUS_MOVE</key>
+				<string>YES</string>
+				<string>YES</string>
+				<key>CLANG_WARN_UNREACHABLE_CODE</key>
+				<key>CLANG_WARN_UNREACHABLE_CODE</key>
+				<string>YES</string>
+				<string>YES</string>
+				<key>CLANG_WARN__DUPLICATE_METHOD_MATCH</key>
+				<key>CLANG_WARN__DUPLICATE_METHOD_MATCH</key>
+				<string>YES</string>
+				<string>YES</string>
+				<key>CODE_SIGN_IDENTITY[sdk=iphoneos*]</key>
+				<key>CODE_SIGN_IDENTITY[sdk=iphoneos*]</key>
+				<string>iPhone Developer</string>
+				<string>iPhone Developer</string>
+				<key>COPY_PHASE_STRIP</key>
+				<key>COPY_PHASE_STRIP</key>
+				<string>YES</string>
+				<string>YES</string>
+				<key>ENABLE_NS_ASSERTIONS</key>
+				<key>ENABLE_NS_ASSERTIONS</key>
+				<string>NO</string>
+				<string>NO</string>
+				<key>ENABLE_STRICT_OBJC_MSGSEND</key>
+				<key>ENABLE_STRICT_OBJC_MSGSEND</key>
+				<string>YES</string>
+				<string>YES</string>
+				<key>EXCLUDED_ARCHS[sdk=iphonesimulator*]</key>
+				<key>EXCLUDED_ARCHS[sdk=iphonesimulator*]</key>
+				<string></string>
+				<string></string>
+				<key>GCC_C_LANGUAGE_STANDARD</key>
+				<key>GCC_C_LANGUAGE_STANDARD</key>
+				<string>gnu99</string>
+				<string>gnu99</string>
+				<key>GCC_NO_COMMON_BLOCKS</key>
+				<key>GCC_NO_COMMON_BLOCKS</key>
+				<string>YES</string>
+				<string>YES</string>
+				<key>GCC_WARN_64_TO_32_BIT_CONVERSION</key>
+				<key>GCC_WARN_64_TO_32_BIT_CONVERSION</key>
+				<string>YES</string>
+				<string>YES</string>
+				<key>GCC_WARN_ABOUT_RETURN_TYPE</key>
+				<key>GCC_WARN_ABOUT_RETURN_TYPE</key>
+				<string>YES_ERROR</string>
+				<string>YES_ERROR</string>
+				<key>GCC_WARN_UNDECLARED_SELECTOR</key>
+				<key>GCC_WARN_UNDECLARED_SELECTOR</key>
+				<string>YES</string>
+				<string>YES</string>
+				<key>GCC_WARN_UNINITIALIZED_AUTOS</key>
+				<key>GCC_WARN_UNINITIALIZED_AUTOS</key>
+				<string>YES_AGGRESSIVE</string>
+				<string>YES_AGGRESSIVE</string>
+				<key>GCC_WARN_UNUSED_FUNCTION</key>
+				<key>GCC_WARN_UNUSED_FUNCTION</key>
+				<string>YES</string>
+				<string>YES</string>
+				<key>GCC_WARN_UNUSED_VARIABLE</key>
+				<key>GCC_WARN_UNUSED_VARIABLE</key>
+				<string>YES</string>
+				<string>YES</string>
+				<key>HEADER_SEARCH_PATHS</key>
+				<key>HEADER_SEARCH_PATHS</key>
+				<array>
+				<array>
+					<string>$(inherited)</string>
+					<string>$(inherited)</string>
+					<string>${PODS_CONFIGURATION_BUILD_DIR}/ReactCommon/ReactCommon.framework/Headers</string>
+					<string>${PODS_CONFIGURATION_BUILD_DIR}/ReactCommon/ReactCommon.framework/Headers</string>
+					<string>${PODS_CONFIGURATION_BUILD_DIR}/ReactCommon/ReactCommon.framework/Headers/react/nativemodule/core</string>
+					<string>${PODS_CONFIGURATION_BUILD_DIR}/ReactCommon/ReactCommon.framework/Headers/react/nativemodule/core</string>
+					<string>${PODS_CONFIGURATION_BUILD_DIR}/React-runtimeexecutor/React_runtimeexecutor.framework/Headers</string>
+					<string>${PODS_CONFIGURATION_BUILD_DIR}/React-runtimeexecutor/React_runtimeexecutor.framework/Headers</string>
+					<string>${PODS_CONFIGURATION_BUILD_DIR}/React-runtimeexecutor/React_runtimeexecutor.framework/Headers/platform/ios</string>
+					<string>${PODS_CONFIGURATION_BUILD_DIR}/React-runtimeexecutor/React_runtimeexecutor.framework/Headers/platform/ios</string>
+					<string>${PODS_CONFIGURATION_BUILD_DIR}/ReactCommon-Samples/ReactCommon_Samples.framework/Headers</string>
+					<string>${PODS_CONFIGURATION_BUILD_DIR}/ReactCommon-Samples/ReactCommon_Samples.framework/Headers</string>
+					<string>${PODS_CONFIGURATION_BUILD_DIR}/ReactCommon-Samples/ReactCommon_Samples.framework/Headers/platform/ios</string>
+					<string>${PODS_CONFIGURATION_BUILD_DIR}/ReactCommon-Samples/ReactCommon_Samples.framework/Headers/platform/ios</string>
+					<string>${PODS_CONFIGURATION_BUILD_DIR}/React-Fabric/React_Fabric.framework/Headers/react/renderer/components/view/platform/cxx</string>
+					<string>${PODS_CONFIGURATION_BUILD_DIR}/React-Fabric/React_Fabric.framework/Headers/react/renderer/components/view/platform/cxx</string>
+					<string>${PODS_CONFIGURATION_BUILD_DIR}/React-NativeModulesApple/React_NativeModulesApple.framework/Headers</string>
+					<string>${PODS_CONFIGURATION_BUILD_DIR}/React-NativeModulesApple/React_NativeModulesApple.framework/Headers</string>
+					<string>${PODS_CONFIGURATION_BUILD_DIR}/React-graphics/React_graphics.framework/Headers</string>
+					<string>${PODS_CONFIGURATION_BUILD_DIR}/React-graphics/React_graphics.framework/Headers</string>
+					<string>${PODS_CONFIGURATION_BUILD_DIR}/React-graphics/React_graphics.framework/Headers/react/renderer/graphics/platform/ios</string>
+					<string>${PODS_CONFIGURATION_BUILD_DIR}/React-graphics/React_graphics.framework/Headers/react/renderer/graphics/platform/ios</string>
+				</array>
+				</array>
+				<key>IPHONEOS_DEPLOYMENT_TARGET</key>
+				<key>IPHONEOS_DEPLOYMENT_TARGET</key>
+				<string>15.1</string>
+				<string>15.1</string>
+				<key>LD_RUNPATH_SEARCH_PATHS</key>
+				<key>LD_RUNPATH_SEARCH_PATHS</key>
+				<array>
+				<array>
+					<string>/usr/lib/swift</string>
+					<string>/usr/lib/swift</string>
+					<string>$(inherited)</string>
+					<string>$(inherited)</string>
+				</array>
+				</array>
+				<key>LIBRARY_SEARCH_PATHS</key>
+				<key>LIBRARY_SEARCH_PATHS</key>
+				<array>
+				<array>
+					<string>"$(SDKROOT)/usr/lib/swift"</string>
+					<string>"$(SDKROOT)/usr/lib/swift"</string>
+					<string>"$(TOOLCHAIN_DIR)/usr/lib/swift/$(PLATFORM_NAME)"</string>
+					<string>"$(TOOLCHAIN_DIR)/usr/lib/swift/$(PLATFORM_NAME)"</string>
+					<string>"$(inherited)"</string>
+					<string>"$(inherited)"</string>
+				</array>
+				</array>
+				<key>MTL_ENABLE_DEBUG_INFO</key>
+				<key>MTL_ENABLE_DEBUG_INFO</key>
+				<string>NO</string>
+				<string>NO</string>
+				<key>OTHER_CFLAGS</key>
+				<key>OTHER_CFLAGS</key>
+				<string>$(inherited)</string>
+				<string>$(inherited)</string>
+				<key>OTHER_CPLUSPLUSFLAGS</key>
+				<key>OTHER_CPLUSPLUSFLAGS</key>
+				<array>
+				<array>
+					<string>$(OTHER_CFLAGS)</string>
+					<string>$(OTHER_CFLAGS)</string>
+					<string>-DFOLLY_NO_CONFIG</string>
+					<string>-DFOLLY_NO_CONFIG</string>
+					<string>-DFOLLY_MOBILE=1</string>
+					<string>-DFOLLY_MOBILE=1</string>
+					<string>-DFOLLY_USE_LIBCPP=1</string>
+					<string>-DFOLLY_USE_LIBCPP=1</string>
+					<string>-DFOLLY_CFG_NO_COROUTINES=1</string>
+					<string>-DFOLLY_CFG_NO_COROUTINES=1</string>
+					<string>-DFOLLY_HAVE_CLOCK_GETTIME=1</string>
+					<string>-DFOLLY_HAVE_CLOCK_GETTIME=1</string>
+				</array>
+				</array>
+				<key>REACT_NATIVE_PATH</key>
+				<key>REACT_NATIVE_PATH</key>
+				<string>${PODS_ROOT}/../../node_modules/react-native</string>
+				<string>${PODS_ROOT}/../../node_modules/react-native</string>
+				<key>SDKROOT</key>
+				<key>SDKROOT</key>
+				<string>iphoneos</string>
+				<string>iphoneos</string>
+				<key>USE_HERMES</key>
+				<key>USE_HERMES</key>
+				<string>true</string>
+				<string>true</string>
+				<key>VALIDATE_PRODUCT</key>
+				<key>VALIDATE_PRODUCT</key>
+				<string>YES</string>
+				<string>YES</string>
+			</dict>
+			</dict>
+			<key>isa</key>
+			<key>isa</key>
+			<string>XCBuildConfiguration</string>
+			<string>XCBuildConfiguration</string>
+			<key>name</key>
+			<key>name</key>
+			<string>Release</string>
+			<string>Release</string>
+		</dict>
+		</dict>
+		<key>8A3F3E32BFF4B926BEA33F8A</key>
+		<key>8A3F3E32BFF4B926BEA33F8A</key>
+		<dict>
+		<dict>
+			<key>buildActionMask</key>
+			<key>buildActionMask</key>
+			<string>2147483647</string>
+			<string>2147483647</string>
+			<key>files</key>
+			<key>files</key>
+			<array/>
+			<array/>
+			<key>inputFileListPaths</key>
+			<key>inputFileListPaths</key>
+			<array>
+			<array>
+				<string>${PODS_ROOT}/Target Support Files/Pods-BakeryMaharaj/Pods-BakeryMaharaj-resources-${CONFIGURATION}-input-files.xcfilelist</string>
+				<string>${PODS_ROOT}/Target Support Files/Pods-BakeryMaharaj/Pods-BakeryMaharaj-resources-${CONFIGURATION}-input-files.xcfilelist</string>
+			</array>
+			</array>
+			<key>isa</key>
+			<key>isa</key>
+			<string>PBXShellScriptBuildPhase</string>
+			<string>PBXShellScriptBuildPhase</string>
+			<key>name</key>
+			<key>name</key>
+			<string>[CP] Copy Pods Resources</string>
+			<string>[CP] Copy Pods Resources</string>
+			<key>outputFileListPaths</key>
+			<key>outputFileListPaths</key>
+			<array>
+			<array>
+				<string>${PODS_ROOT}/Target Support Files/Pods-BakeryMaharaj/Pods-BakeryMaharaj-resources-${CONFIGURATION}-output-files.xcfilelist</string>
+				<string>${PODS_ROOT}/Target Support Files/Pods-BakeryMaharaj/Pods-BakeryMaharaj-resources-${CONFIGURATION}-output-files.xcfilelist</string>
+			</array>
+			</array>
+			<key>runOnlyForDeploymentPostprocessing</key>
+			<key>runOnlyForDeploymentPostprocessing</key>
+			<string>0</string>
+			<string>0</string>
+			<key>shellPath</key>
+			<key>shellPath</key>
+			<string>/bin/sh</string>
+			<string>/bin/sh</string>
+			<key>shellScript</key>
+			<key>shellScript</key>
+			<string>"${PODS_ROOT}/Target Support Files/Pods-BakeryMaharaj/Pods-BakeryMaharaj-resources.sh"
+			<string>"${PODS_ROOT}/Target Support Files/Pods-BakeryMaharaj/Pods-BakeryMaharaj-resources.sh"
+</string>
+</string>
+			<key>showEnvVarsInLog</key>
+			<key>showEnvVarsInLog</key>
+			<string>0</string>
+			<string>0</string>
+		</dict>
+		</dict>
+		<key>8EDA242A8D2A4F75A52E6536</key>
+		<key>8EDA242A8D2A4F75A52E6536</key>
+		<dict>
+		<dict>
+			<key>children</key>
+			<key>children</key>
+			<array>
+			<array>
+				<string>A9F6F411DDEE416CB5516DC9</string>
+				<string>A9F6F411DDEE416CB5516DC9</string>
+				<string>D86F91727E1F477D85E1F8A3</string>
+				<string>D86F91727E1F477D85E1F8A3</string>
+				<string>9727D2ED2D894813948BD857</string>
+				<string>9727D2ED2D894813948BD857</string>
+				<string>72E0B259C05543D2A7C373A4</string>
+				<string>72E0B259C05543D2A7C373A4</string>
+			</array>
+			</array>
+			<key>isa</key>
+			<key>isa</key>
+			<string>PBXGroup</string>
+			<string>PBXGroup</string>
+			<key>name</key>
+			<key>name</key>
+			<string>Resources</string>
+			<string>Resources</string>
+			<key>sourceTree</key>
+			<key>sourceTree</key>
+			<string>&lt;group&gt;</string>
+			<string>&lt;group&gt;</string>
+		</dict>
+		</dict>
+		<key>8F8CA4E288AA7F1E6357BFEC</key>
+		<key>8F8CA4E288AA7F1E6357BFEC</key>
+		<dict>
+		<dict>
+			<key>fileRef</key>
+			<key>fileRef</key>
+			<string>E45B0F0486B0F6DBDE8250D4</string>
+			<string>E45B0F0486B0F6DBDE8250D4</string>
+			<key>isa</key>
+			<key>isa</key>
+			<string>PBXBuildFile</string>
+			<string>PBXBuildFile</string>
+		</dict>
+		</dict>
+		<key>9727D2ED2D894813948BD857</key>
+		<key>9727D2ED2D894813948BD857</key>
+		<dict>
+		<dict>
+			<key>explicitFileType</key>
+			<key>explicitFileType</key>
+			<string>undefined</string>
+			<string>undefined</string>
+			<key>fileEncoding</key>
+			<key>fileEncoding</key>
+			<string>9</string>
+			<string>9</string>
+			<key>includeInIndex</key>
+			<key>includeInIndex</key>
+			<string>0</string>
+			<string>0</string>
+			<key>isa</key>
+			<key>isa</key>
+			<string>PBXFileReference</string>
+			<string>PBXFileReference</string>
+			<key>lastKnownFileType</key>
+			<key>lastKnownFileType</key>
+			<string>unknown</string>
+			<string>unknown</string>
+			<key>name</key>
+			<key>name</key>
+			<string>Lato-regular.ttf</string>
+			<string>Lato-regular.ttf</string>
+			<key>path</key>
+			<key>path</key>
+			<string>../assets/fonts/Lato-regular.ttf</string>
+			<string>../assets/fonts/Lato-regular.ttf</string>
+			<key>sourceTree</key>
+			<key>sourceTree</key>
+			<string>&lt;group&gt;</string>
+			<string>&lt;group&gt;</string>
+		</dict>
+		</dict>
+		<key>A254DC64493F345F44C02FBA</key>
+		<key>A254DC64493F345F44C02FBA</key>
+		<dict>
+		<dict>
+			<key>fileRef</key>
+			<key>fileRef</key>
+			<string>13B07FB81A68108700A75B9A</string>
+			<string>13B07FB81A68108700A75B9A</string>
+			<key>isa</key>
+			<key>isa</key>
+			<string>PBXBuildFile</string>
+			<string>PBXBuildFile</string>
+		</dict>
+		</dict>
+		<key>A9F6F411DDEE416CB5516DC9</key>
+		<key>A9F6F411DDEE416CB5516DC9</key>
+		<dict>
+		<dict>
+			<key>explicitFileType</key>
+			<key>explicitFileType</key>
+			<string>undefined</string>
+			<string>undefined</string>
+			<key>fileEncoding</key>
+			<key>fileEncoding</key>
+			<string>9</string>
+			<string>9</string>
+			<key>includeInIndex</key>
+			<key>includeInIndex</key>
+			<string>0</string>
+			<string>0</string>
+			<key>isa</key>
+			<key>isa</key>
+			<string>PBXFileReference</string>
+			<string>PBXFileReference</string>
+			<key>lastKnownFileType</key>
+			<key>lastKnownFileType</key>
+			<string>unknown</string>
+			<string>unknown</string>
+			<key>name</key>
+			<key>name</key>
+			<string>Lato-Bold.ttf</string>
+			<string>Lato-Bold.ttf</string>
+			<key>path</key>
+			<key>path</key>
+			<string>../assets/fonts/Lato-Bold.ttf</string>
+			<string>../assets/fonts/Lato-Bold.ttf</string>
+			<key>sourceTree</key>
+			<key>sourceTree</key>
+			<string>&lt;group&gt;</string>
+			<string>&lt;group&gt;</string>
+		</dict>
+		</dict>
+		<key>B88FE9CEBFCF6C908438BD88</key>
+		<key>B88FE9CEBFCF6C908438BD88</key>
+		<dict>
+		<dict>
+			<key>includeInIndex</key>
+			<key>includeInIndex</key>
+			<string>1</string>
+			<string>1</string>
+			<key>isa</key>
+			<key>isa</key>
+			<string>PBXFileReference</string>
+			<string>PBXFileReference</string>
+			<key>lastKnownFileType</key>
+			<key>lastKnownFileType</key>
+			<string>text.xcconfig</string>
+			<string>text.xcconfig</string>
+			<key>name</key>
+			<key>name</key>
+			<string>Pods-OneSignalNotificationServiceExtension.release.xcconfig</string>
+			<string>Pods-OneSignalNotificationServiceExtension.release.xcconfig</string>
+			<key>path</key>
+			<key>path</key>
+			<string>Target Support Files/Pods-OneSignalNotificationServiceExtension/Pods-OneSignalNotificationServiceExtension.release.xcconfig</string>
+			<string>Target Support Files/Pods-OneSignalNotificationServiceExtension/Pods-OneSignalNotificationServiceExtension.release.xcconfig</string>
+			<key>sourceTree</key>
+			<key>sourceTree</key>
+			<string>&lt;group&gt;</string>
+			<string>&lt;group&gt;</string>
+		</dict>
+		</dict>
+		<key>BBD78D7AC51CEA395F1C20DB</key>
+		<key>BBD78D7AC51CEA395F1C20DB</key>
+		<dict>
+		<dict>
+			<key>children</key>
+			<key>children</key>
+			<array>
+			<array>
+				<string>BCEDA2EA503D13903335AB46</string>
+				<string>BCEDA2EA503D13903335AB46</string>
+				<string>46FD8D14127A842E7DE53F5C</string>
+				<string>46FD8D14127A842E7DE53F5C</string>
+				<string>201360F9FC00DF1AC7A3ED50</string>
+				<string>201360F9FC00DF1AC7A3ED50</string>
+				<string>B88FE9CEBFCF6C908438BD88</string>
+				<string>B88FE9CEBFCF6C908438BD88</string>
+			</array>
+			</array>
+			<key>isa</key>
+			<key>isa</key>
+			<string>PBXGroup</string>
+			<string>PBXGroup</string>
+			<key>path</key>
+			<key>path</key>
+			<string>Pods</string>
+			<string>Pods</string>
+			<key>sourceTree</key>
+			<key>sourceTree</key>
+			<string>&lt;group&gt;</string>
+			<string>&lt;group&gt;</string>
+		</dict>
+		</dict>
+		<key>BCEDA2EA503D13903335AB46</key>
+		<key>BCEDA2EA503D13903335AB46</key>
+		<dict>
+		<dict>
+			<key>includeInIndex</key>
+			<key>includeInIndex</key>
+			<string>1</string>
+			<string>1</string>
+			<key>isa</key>
+			<key>isa</key>
+			<string>PBXFileReference</string>
+			<string>PBXFileReference</string>
+			<key>lastKnownFileType</key>
+			<key>lastKnownFileType</key>
+			<string>text.xcconfig</string>
+			<string>text.xcconfig</string>
+			<key>name</key>
+			<key>name</key>
+			<string>Pods-BakeryMaharaj.debug.xcconfig</string>
+			<string>Pods-BakeryMaharaj.debug.xcconfig</string>
+			<key>path</key>
+			<key>path</key>
+			<string>Target Support Files/Pods-BakeryMaharaj/Pods-BakeryMaharaj.debug.xcconfig</string>
+			<string>Target Support Files/Pods-BakeryMaharaj/Pods-BakeryMaharaj.debug.xcconfig</string>
+			<key>sourceTree</key>
+			<key>sourceTree</key>
+			<string>&lt;group&gt;</string>
+			<string>&lt;group&gt;</string>
+		</dict>
+		</dict>
+		<key>C573775EC40A4CBA98A04D01</key>
+		<key>C573775EC40A4CBA98A04D01</key>
+		<dict>
+		<dict>
+			<key>fileRef</key>
+			<key>fileRef</key>
+			<string>A9F6F411DDEE416CB5516DC9</string>
+			<string>A9F6F411DDEE416CB5516DC9</string>
+			<key>isa</key>
+			<key>isa</key>
+			<string>PBXBuildFile</string>
+			<string>PBXBuildFile</string>
+		</dict>
+		</dict>
+		<key>D48D1DB3F18C0D03B8DDFE3B</key>
+		<key>D48D1DB3F18C0D03B8DDFE3B</key>
+		<dict>
+		<dict>
+			<key>buildActionMask</key>
+			<key>buildActionMask</key>
+			<string>2147483647</string>
+			<string>2147483647</string>
+			<key>files</key>
+			<key>files</key>
+			<array/>
+			<array/>
+			<key>inputFileListPaths</key>
+			<key>inputFileListPaths</key>
+			<array>
+			<array>
+				<string>${PODS_ROOT}/Target Support Files/Pods-BakeryMaharaj/Pods-BakeryMaharaj-frameworks-${CONFIGURATION}-input-files.xcfilelist</string>
+				<string>${PODS_ROOT}/Target Support Files/Pods-BakeryMaharaj/Pods-BakeryMaharaj-frameworks-${CONFIGURATION}-input-files.xcfilelist</string>
+			</array>
+			</array>
+			<key>isa</key>
+			<key>isa</key>
+			<string>PBXShellScriptBuildPhase</string>
+			<string>PBXShellScriptBuildPhase</string>
+			<key>name</key>
+			<key>name</key>
+			<string>[CP] Embed Pods Frameworks</string>
+			<string>[CP] Embed Pods Frameworks</string>
+			<key>outputFileListPaths</key>
+			<key>outputFileListPaths</key>
+			<array>
+			<array>
+				<string>${PODS_ROOT}/Target Support Files/Pods-BakeryMaharaj/Pods-BakeryMaharaj-frameworks-${CONFIGURATION}-output-files.xcfilelist</string>
+				<string>${PODS_ROOT}/Target Support Files/Pods-BakeryMaharaj/Pods-BakeryMaharaj-frameworks-${CONFIGURATION}-output-files.xcfilelist</string>
+			</array>
+			</array>
+			<key>runOnlyForDeploymentPostprocessing</key>
+			<key>runOnlyForDeploymentPostprocessing</key>
+			<string>0</string>
+			<string>0</string>
+			<key>shellPath</key>
+			<key>shellPath</key>
+			<string>/bin/sh</string>
+			<string>/bin/sh</string>
+			<key>shellScript</key>
+			<key>shellScript</key>
+			<string>"${PODS_ROOT}/Target Support Files/Pods-BakeryMaharaj/Pods-BakeryMaharaj-frameworks.sh"
+			<string>"${PODS_ROOT}/Target Support Files/Pods-BakeryMaharaj/Pods-BakeryMaharaj-frameworks.sh"
+</string>
+</string>
+			<key>showEnvVarsInLog</key>
+			<key>showEnvVarsInLog</key>
+			<string>0</string>
+			<string>0</string>
+		</dict>
+		</dict>
+		<key>D86F91727E1F477D85E1F8A3</key>
+		<key>D86F91727E1F477D85E1F8A3</key>
+		<dict>
+		<dict>
+			<key>explicitFileType</key>
+			<key>explicitFileType</key>
+			<string>undefined</string>
+			<string>undefined</string>
+			<key>fileEncoding</key>
+			<key>fileEncoding</key>
+			<string>9</string>
+			<string>9</string>
+			<key>includeInIndex</key>
+			<key>includeInIndex</key>
+			<string>0</string>
+			<string>0</string>
+			<key>isa</key>
+			<key>isa</key>
+			<string>PBXFileReference</string>
+			<string>PBXFileReference</string>
+			<key>lastKnownFileType</key>
+			<key>lastKnownFileType</key>
+			<string>unknown</string>
+			<string>unknown</string>
+			<key>name</key>
+			<key>name</key>
+			<string>Lato-medium.ttf</string>
+			<string>Lato-medium.ttf</string>
+			<key>path</key>
+			<key>path</key>
+			<string>../assets/fonts/Lato-medium.ttf</string>
+			<string>../assets/fonts/Lato-medium.ttf</string>
+			<key>sourceTree</key>
+			<key>sourceTree</key>
+			<string>&lt;group&gt;</string>
+			<string>&lt;group&gt;</string>
+		</dict>
+		</dict>
+		<key>DA7674388A77424BB4F63E9A</key>
+		<key>DA7674388A77424BB4F63E9A</key>
+		<dict>
+		<dict>
+			<key>fileRef</key>
+			<key>fileRef</key>
+			<string>9727D2ED2D894813948BD857</string>
+			<string>9727D2ED2D894813948BD857</string>
+			<key>isa</key>
+			<key>isa</key>
+			<string>PBXBuildFile</string>
+			<string>PBXBuildFile</string>
+		</dict>
+		</dict>
+		<key>E45B0F0486B0F6DBDE8250D4</key>
+		<key>E45B0F0486B0F6DBDE8250D4</key>
+		<dict>
+		<dict>
+			<key>explicitFileType</key>
+			<key>explicitFileType</key>
+			<string>wrapper.framework</string>
+			<string>wrapper.framework</string>
+			<key>includeInIndex</key>
+			<key>includeInIndex</key>
+			<string>0</string>
+			<string>0</string>
+			<key>isa</key>
+			<key>isa</key>
+			<string>PBXFileReference</string>
+			<string>PBXFileReference</string>
+			<key>path</key>
+			<key>path</key>
+			<string>Pods_OneSignalNotificationServiceExtension.framework</string>
+			<string>Pods_OneSignalNotificationServiceExtension.framework</string>
+			<key>sourceTree</key>
+			<key>sourceTree</key>
+			<string>BUILT_PRODUCTS_DIR</string>
+			<string>BUILT_PRODUCTS_DIR</string>
+		</dict>
+		</dict>
+		<key>ED297162215061F000B7C4FE</key>
+		<key>ED297162215061F000B7C4FE</key>
+		<dict>
+		<dict>
+			<key>isa</key>
+			<key>isa</key>
+			<string>PBXFileReference</string>
+			<string>PBXFileReference</string>
+			<key>lastKnownFileType</key>
+			<key>lastKnownFileType</key>
+			<string>wrapper.framework</string>
+			<string>wrapper.framework</string>
+			<key>name</key>
+			<key>name</key>
+			<string>JavaScriptCore.framework</string>
+			<string>JavaScriptCore.framework</string>
+			<key>path</key>
+			<key>path</key>
+			<string>System/Library/Frameworks/JavaScriptCore.framework</string>
+			<string>System/Library/Frameworks/JavaScriptCore.framework</string>
+			<key>sourceTree</key>
+			<key>sourceTree</key>
+			<string>SDKROOT</string>
+			<string>SDKROOT</string>
+		</dict>
+		</dict>
+		<key>FAFB471D9B1579C850353A33</key>
+		<key>FAFB471D9B1579C850353A33</key>
+		<dict>
+		<dict>
+			<key>buildActionMask</key>
+			<key>buildActionMask</key>
+			<string>2147483647</string>
+			<string>2147483647</string>
+			<key>files</key>
+			<key>files</key>
+			<array/>
+			<array/>
+			<key>inputFileListPaths</key>
+			<key>inputFileListPaths</key>
+			<array/>
+			<array/>
+			<key>inputPaths</key>
+			<key>inputPaths</key>
+			<array>
+			<array>
+				<string>${PODS_PODFILE_DIR_PATH}/Podfile.lock</string>
+				<string>${PODS_PODFILE_DIR_PATH}/Podfile.lock</string>
+				<string>${PODS_ROOT}/Manifest.lock</string>
+				<string>${PODS_ROOT}/Manifest.lock</string>
+			</array>
+			</array>
+			<key>isa</key>
+			<key>isa</key>
+			<string>PBXShellScriptBuildPhase</string>
+			<string>PBXShellScriptBuildPhase</string>
+			<key>name</key>
+			<key>name</key>
+			<string>[CP] Check Pods Manifest.lock</string>
+			<string>[CP] Check Pods Manifest.lock</string>
+			<key>outputFileListPaths</key>
+			<key>outputFileListPaths</key>
+			<array/>
+			<array/>
+			<key>outputPaths</key>
+			<key>outputPaths</key>
+			<array>
+			<array>
+				<string>$(DERIVED_FILE_DIR)/Pods-OneSignalNotificationServiceExtension-checkManifestLockResult.txt</string>
+				<string>$(DERIVED_FILE_DIR)/Pods-OneSignalNotificationServiceExtension-checkManifestLockResult.txt</string>
+			</array>
+			</array>
+			<key>runOnlyForDeploymentPostprocessing</key>
+			<key>runOnlyForDeploymentPostprocessing</key>
+			<string>0</string>
+			<string>0</string>
+			<key>shellPath</key>
+			<key>shellPath</key>
+			<string>/bin/sh</string>
+			<string>/bin/sh</string>
+			<key>shellScript</key>
+			<key>shellScript</key>
+			<string>diff "${PODS_PODFILE_DIR_PATH}/Podfile.lock" "${PODS_ROOT}/Manifest.lock" &gt; /dev/null
+			<string>diff "${PODS_PODFILE_DIR_PATH}/Podfile.lock" "${PODS_ROOT}/Manifest.lock" &gt; /dev/null
+if [ $? != 0 ] ; then
+if [ $? != 0 ] ; then
+    # print error to STDERR
+    # print error to STDERR
+    echo "error: The sandbox is not in sync with the Podfile.lock. Run 'pod install' or update your CocoaPods installation." &gt;&amp;2
+    echo "error: The sandbox is not in sync with the Podfile.lock. Run 'pod install' or update your CocoaPods installation." &gt;&amp;2
+    exit 1
+    exit 1
+fi
+fi
+# This output is used by Xcode 'outputs' to avoid re-running this script phase.
+# This output is used by Xcode 'outputs' to avoid re-running this script phase.
+echo "SUCCESS" &gt; "${SCRIPT_OUTPUT_FILE_0}"
+echo "SUCCESS" &gt; "${SCRIPT_OUTPUT_FILE_0}"
+</string>
+</string>
+			<key>showEnvVarsInLog</key>
+			<key>showEnvVarsInLog</key>
+			<string>0</string>
+			<string>0</string>
+		</dict>
+		</dict>
+	</dict>
+	</dict>
+	<key>rootObject</key>
+	<key>rootObject</key>
+	<string>83CBB9F71A601CBA00E9B192</string>
+	<string>83CBB9F71A601CBA00E9B192</string>
+</dict>
+</dict>
+</plist>
+</plist>
